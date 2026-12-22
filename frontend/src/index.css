@@ -1,0 +1,30 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-background text-text-primary antialiased font-sans;
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.app-dialog {
+  width: calc(100% - 1.5rem);
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-sidebar[open] {
+    animation: open-mobile-sidebar 180ms ease-out;
+  }
+}
+
+@keyframes open-mobile-sidebar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}

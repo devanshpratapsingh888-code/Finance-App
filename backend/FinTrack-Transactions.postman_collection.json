@@ -1,0 +1,1489 @@
+{
+  "info": {
+    "name": "FinTrack Transactions",
+    "description": "Use a local development backend with seeded default categories. Set emailA, passwordA, emailB and passwordB as private local Postman variables for two disposable verified accounts. Run in order with stored cookies disabled. The run removes its test transactions, categories and sessions.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "clientOrigin",
+      "value": "http://localhost:5173"
+    }
+  ],
+  "item": [
+    {
+      "name": "List without authentication [401]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Sign in as user A [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.variables.set('idA', pm.response.json().user.id);",
+              "for (const name of ['accessToken', 'refreshToken']) {",
+              "    const header = pm.response.headers.all().find((entry) => entry.key.toLowerCase() === 'set-cookie' && entry.value.startsWith(name + '='));",
+              "    if (!header) throw new Error('Missing ' + name + ' cookie');",
+              "    pm.variables.set((name === 'accessToken' ? 'access' : 'refresh') + 'A', header.value.split(';')[0].slice(name.length + 1));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailA}}\",\n  \"password\": \"{{passwordA}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Sign in as user B [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.variables.set('idB', pm.response.json().user.id);",
+              "for (const name of ['accessToken', 'refreshToken']) {",
+              "    const header = pm.response.headers.all().find((entry) => entry.key.toLowerCase() === 'set-cookie' && entry.value.startsWith(name + '='));",
+              "    if (!header) throw new Error('Missing ' + name + ' cookie');",
+              "    pm.variables.set((name === 'accessToken' ? 'access' : 'refresh') + 'B', header.value.split(';')[0].slice(name.length + 1));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailB}}\",\n  \"password\": \"{{passwordB}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Get default categories [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "const defaults = pm.response.json().categories;",
+              "const food = defaults.find((category) => category.name === 'Food' && category.type === 'expense' && category.isDefault);",
+              "const salary = defaults.find((category) => category.name === 'Salary' && category.type === 'income' && category.isDefault);",
+              "if (!food || !salary) throw new Error('Run the category seed before this collection');",
+              "pm.variables.set('foodCategory', food.id);",
+              "pm.variables.set('salaryCategory', salary.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories"
+      }
+    },
+    {
+      "name": "Create a private category as A [201]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.variables.set(\"privateCategoryA\", pm.response.json().category.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Runner A category\",\n  \"type\": \"expense\"\n}"
+        },
+        "url": "{{baseUrl}}/api/categories"
+      }
+    },
+    {
+      "name": "Create a private category as B [201]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.variables.set(\"privateCategoryB\", pm.response.json().category.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessB}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Runner B category\",\n  \"type\": \"expense\"\n}"
+        },
+        "url": "{{baseUrl}}/api/categories"
+      }
+    },
+    {
+      "name": "A creates a transaction in a default category [201]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.variables.set(\"transactionA\", pm.response.json().transaction.id);",
+              "pm.test(\"Paise and owner are preserved\", () => { if (!(pm.response.json().transaction.amount === 1299 && pm.response.json().transaction.userId === pm.variables.get('idA'))) throw new Error(\"Paise and owner are preserved\"); });",
+              "pm.test(\"Timestamps are present\", () => { if (!(Boolean(pm.response.json().transaction.createdAt && pm.response.json().transaction.updatedAt))) throw new Error(\"Timestamps are present\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{foodCategory}}\",\n  \"title\": \"Coffee [break].*\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-02T23:59:59Z\",\n  \"amount\": 1299,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "A creates an older transaction in their private category [201]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.variables.set(\"transactionAOld\", pm.response.json().transaction.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{privateCategoryA}}\",\n  \"title\": \"Coffee break\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-01\",\n  \"amount\": 500,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "B creates a transaction [201]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.variables.set(\"transactionB\", pm.response.json().transaction.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessB}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{privateCategoryB}}\",\n  \"title\": \"B purchase\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-02T23:59:59Z\",\n  \"amount\": 1999,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "A reads their record [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test(\"A sees their record\", () => { if (!(pm.response.json().transaction.id === pm.variables.get('transactionA'))) throw new Error(\"A sees their record\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions/{{transactionA}}"
+      }
+    },
+    {
+      "name": "B cannot read A's record [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessB}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions/{{transactionA}}"
+      }
+    },
+    {
+      "name": "B cannot edit A's record [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessB}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Change by user B\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions/{{transactionA}}"
+      }
+    },
+    {
+      "name": "B cannot delete A's record [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessB}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions/{{transactionA}}"
+      }
+    },
+    {
+      "name": "B cannot list A's records by passing a userId [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test(\"B only sees B's transaction\", () => { if (!(pm.response.json().total === 1 && pm.response.json().items[0].id === pm.variables.get('transactionB'))) throw new Error(\"B only sees B's transaction\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessB}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?userId={{idA}}"
+      }
+    },
+    {
+      "name": "A sees newest first with a total before pagination [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test(\"Newest, with unpaginated total\", () => { if (!(pm.response.json().total === 2 && pm.response.json().items.length === 1 && pm.response.json().items[0].id === pm.variables.get('transactionA'))) throw new Error(\"Newest, with unpaginated total\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?page=1&limit=1"
+      }
+    },
+    {
+      "name": "A gets the next page [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test(\"Second page contains the older item\", () => { if (!(pm.response.json().total === 2 && pm.response.json().items[0].id === pm.variables.get('transactionAOld'))) throw new Error(\"Second page contains the older item\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?page=2&limit=1"
+      }
+    },
+    {
+      "name": "Filter type, category, dates, amounts and literal search [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test(\"All filters match only the intended item\", () => { if (!(pm.response.json().total === 1 && pm.response.json().items[0].id === pm.variables.get('transactionA'))) throw new Error(\"All filters match only the intended item\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?type=expense&categoryId={{foodCategory}}&from=2026-05-02&to=2026-05-02&minAmount=1299&maxAmount=1299&search=%5Bbreak%5D.%2A"
+      }
+    },
+    {
+      "name": "Search treats regex syntax literally [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test(\"Literal search omits the plain-text title\", () => { if (!(pm.response.json().total === 1 && pm.response.json().items[0].id === pm.variables.get('transactionA'))) throw new Error(\"Literal search omits the plain-text title\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?search=%5Bbreak%5D.%2A"
+      }
+    },
+    {
+      "name": "Search by description [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test(\"Description search is case-insensitive\", () => { if (!(pm.response.json().total === 2)) throw new Error(\"Description search is case-insensitive\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?search=SAMPLE%20GROCERY"
+      }
+    },
+    {
+      "name": "Reject an invalid limit [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?limit=51"
+      }
+    },
+    {
+      "name": "Reject a reversed date range [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?from=2026-05-03&to=2026-05-01"
+      }
+    },
+    {
+      "name": "Reject a reversed amount range [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?minAmount=2000&maxAmount=1000"
+      }
+    },
+    {
+      "name": "Reject an invalid category filter [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?categoryId=invalid"
+      }
+    },
+    {
+      "name": "A cannot filter by B's private category [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions?categoryId={{privateCategoryB}}"
+      }
+    },
+    {
+      "name": "Reject a fractional paise amount [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{foodCategory}}\",\n  \"title\": \"Coffee [break].*\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-02T23:59:59Z\",\n  \"amount\": 99.5,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Reject zero paise [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{foodCategory}}\",\n  \"title\": \"Coffee [break].*\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-02T23:59:59Z\",\n  \"amount\": 0,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Reject an overlong title [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{foodCategory}}\",\n  \"title\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-02T23:59:59Z\",\n  \"amount\": 1299,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Reject an impossible calendar date [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{foodCategory}}\",\n  \"title\": \"Coffee [break].*\",\n  \"type\": \"expense\",\n  \"date\": \"2026-02-30\",\n  \"amount\": 1299,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Reject a userId in the request body [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{foodCategory}}\",\n  \"title\": \"Coffee [break].*\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-02T23:59:59Z\",\n  \"amount\": 1299,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\",\n  \"userId\": \"{{idB}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Reject a missing transaction field [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{foodCategory}}\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-02T23:59:59Z\",\n  \"amount\": 1299,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Reject a mismatched category type [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{salaryCategory}}\",\n  \"title\": \"Coffee [break].*\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-02T23:59:59Z\",\n  \"amount\": 1299,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Reject B's private category on create [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{privateCategoryB}}\",\n  \"title\": \"Coffee [break].*\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-02T23:59:59Z\",\n  \"amount\": 1299,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Reject a malformed category ID [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"invalid\",\n  \"title\": \"Coffee [break].*\",\n  \"type\": \"expense\",\n  \"date\": \"2026-05-02T23:59:59Z\",\n  \"amount\": 1299,\n  \"description\": \"Sample grocery run\",\n  \"paymentMethod\": \"UPI\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions"
+      }
+    },
+    {
+      "name": "Reject an invalid transaction ID on read [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions/bad-id"
+      }
+    },
+    {
+      "name": "Reject an invalid transaction ID on edit [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Changed\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions/bad-id"
+      }
+    },
+    {
+      "name": "Reject an invalid transaction ID on delete [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions/bad-id"
+      }
+    },
+    {
+      "name": "Reject a type change without a matching category [400]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"income\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions/{{transactionA}}"
+      }
+    },
+    {
+      "name": "Reject B's private category on edit [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryId\": \"{{privateCategoryB}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions/{{transactionA}}"
+      }
+    },
+    {
+      "name": "A updates title and amount [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test(\"A's changes applied to the same record\", () => { if (!(pm.response.json().transaction.id === pm.variables.get('transactionA') && pm.response.json().transaction.title === 'Updated purchase' && pm.response.json().transaction.amount === 1500)) throw new Error(\"A's changes applied to the same record\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Updated purchase\",\n  \"amount\": 1500\n}"
+        },
+        "url": "{{baseUrl}}/api/transactions/{{transactionA}}"
+      }
+    },
+    {
+      "name": "A deletes their transaction [204]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions/{{transactionA}}"
+      }
+    },
+    {
+      "name": "A's deleted transaction returns 404 [404]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions/{{transactionA}}"
+      }
+    },
+    {
+      "name": "Delete A's remaining test transaction [204]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions/{{transactionAOld}}"
+      }
+    },
+    {
+      "name": "Delete B's test transaction [204]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessB}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/transactions/{{transactionB}}"
+      }
+    },
+    {
+      "name": "Delete A's disposable category [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories/{{privateCategoryA}}"
+      }
+    },
+    {
+      "name": "Delete B's disposable category [200]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "accessToken={{accessB}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categories/{{privateCategoryB}}"
+      }
+    },
+    {
+      "name": "Logout user A [204]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "refreshToken={{refreshA}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/logout"
+      }
+    },
+    {
+      "name": "Logout user B [204]",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Cookie",
+            "value": "refreshToken={{refreshB}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/logout"
+      }
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!['GET', 'HEAD', 'OPTIONS'].includes(pm.request.method) && !pm.request.headers.has('Origin')) {",
+          "    pm.request.headers.add({ key: 'Origin', value: pm.variables.get('clientOrigin') });",
+          "}"
+        ]
+      }
+    }
+  ]
+}

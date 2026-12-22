@@ -1,0 +1,1167 @@
+{
+  "info": {
+    "name": "FinTrack Auth",
+    "description": "Use a local backend and a disposable verified account. Set testEmail and testPassword as private local Postman variables. For the Mailbox verification folder, set verificationToken from the email fragment before completing verification.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "clientOrigin",
+      "value": "http://localhost:5173"
+    }
+  ],
+  "item": [
+    {
+      "name": "Mailbox verification",
+      "description": "Use a disposable mailbox. Request the email, then set verificationToken privately from its link fragment. Run the validation checks and finish with the successful verification and replay checks.",
+      "item": [
+        {
+          "name": "Request a verification email [202]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Verify without a name [400]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Name must be between 1 and 60 characters\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verificationToken}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/verify-email"
+          }
+        },
+        {
+          "name": "Verify with a long name [400]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Name must be between 1 and 60 characters\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verificationToken}}\",\n  \"password\": \"{{testPassword}}\",\n  \"name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/verify-email"
+          }
+        },
+        {
+          "name": "Verify with a short password [400]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Password must have at least 8 characters and at most 72 bytes\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verificationToken}}\",\n  \"password\": \"short\",\n  \"name\": \"Test User\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/verify-email"
+          }
+        },
+        {
+          "name": "Verify past the bcrypt byte limit [400]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Password must have at least 8 characters and at most 72 bytes\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verificationToken}}\",\n  \"password\": \"ééééééééééééééééééééééééééééééééééééé\",\n  \"name\": \"Test User\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/verify-email"
+          }
+        },
+        {
+          "name": "Complete email verification [201]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(201));",
+                  "pm.test('Public user only', () => {",
+                  "    const user = pm.response.json().user;",
+                  "    pm.expect(user).to.have.all.keys('id', 'name', 'email', 'currency', 'timezone');",
+                  "    pm.expect(user.email).to.eql(pm.variables.get('testEmail'));",
+                  "});",
+                  "for (const name of ['accessToken', 'refreshToken', 'logoutToken']) {",
+                  "    const header = pm.response.headers.all().find((entry) =>",
+                  "        entry.key.toLowerCase() === 'set-cookie' && entry.value.startsWith(name + '='));",
+                  "    pm.test(name + ' cookie flags', () => {",
+                  "        pm.expect(header).to.exist;",
+                  "        pm.expect(header.value).to.include('; HttpOnly').and.include('; SameSite=Lax');",
+                  "        if (name !== 'accessToken') pm.expect(header.value).to.include('; Path=/api/auth');",
+                  "    });",
+                  "    if (header) pm.variables.set(name, header.value.split(';')[0].slice(name.length + 1));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verificationToken}}\",\n  \"name\": \"Postman Test User\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/verify-email"
+          }
+        },
+        {
+          "name": "Previously used verification link [400]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verificationToken}}\",\n  \"name\": \"Postman Test User\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/verify-email"
+          }
+        },
+        {
+          "name": "Request verification for a registered address [202]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lifecycle and errors",
+      "description": "Set testEmail and testPassword for a disposable account you already verified. Run this folder in order with Postman’s stored cookies disabled.",
+      "item": [
+        {
+          "name": "Login successfully [200]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                  "pm.test('Public user only', () => {",
+                  "    const user = pm.response.json().user;",
+                  "    pm.expect(user).to.have.all.keys('id', 'name', 'email', 'currency', 'timezone');",
+                  "    pm.expect(user.email).to.eql(pm.variables.get('testEmail'));",
+                  "});",
+                  "for (const name of ['accessToken', 'refreshToken', 'logoutToken']) {",
+                  "    const header = pm.response.headers.all().find((entry) =>",
+                  "        entry.key.toLowerCase() === 'set-cookie' && entry.value.startsWith(name + '='));",
+                  "    pm.test(name + ' cookie flags', () => {",
+                  "        pm.expect(header).to.exist;",
+                  "        pm.expect(header.value).to.include('; HttpOnly').and.include('; SameSite=Lax');",
+                  "        if (name !== 'accessToken') pm.expect(header.value).to.include('; Path=/api/auth');",
+                  "    });",
+                  "    if (header) pm.variables.set(name, header.value.split(';')[0].slice(name.length + 1));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Me with verified access cookie [200]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                  "pm.test('Public user only', () => {",
+                  "    const user = pm.response.json().user;",
+                  "    pm.expect(user).to.have.all.keys('id', 'name', 'email', 'currency', 'timezone');",
+                  "    pm.expect(user.email).to.eql(pm.variables.get('testEmail'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "accessToken={{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Refresh and rotate [200]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('oldRefreshToken', pm.variables.get('refreshToken'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(200));",
+                  "pm.test('Public user only', () => {",
+                  "    const user = pm.response.json().user;",
+                  "    pm.expect(user).to.have.all.keys('id', 'name', 'email', 'currency', 'timezone');",
+                  "    pm.expect(user.email).to.eql(pm.variables.get('testEmail'));",
+                  "});",
+                  "for (const name of ['accessToken', 'refreshToken', 'logoutToken']) {",
+                  "    const header = pm.response.headers.all().find((entry) =>",
+                  "        entry.key.toLowerCase() === 'set-cookie' && entry.value.startsWith(name + '='));",
+                  "    pm.test(name + ' cookie flags', () => {",
+                  "        pm.expect(header).to.exist;",
+                  "        pm.expect(header.value).to.include('; HttpOnly').and.include('; SameSite=Lax');",
+                  "        if (name !== 'accessToken') pm.expect(header.value).to.include('; Path=/api/auth');",
+                  "    });",
+                  "    if (header) pm.variables.set(name, header.value.split(';')[0].slice(name.length + 1));",
+                  "}",
+                  "pm.test('Refresh token changed', () => pm.expect(pm.variables.get('refreshToken')).not.to.eql(pm.variables.get('oldRefreshToken')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refreshToken={{refreshToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Reject the previous refresh token [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Invalid or expired refresh token\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refreshToken={{oldRefreshToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Logout current session [204]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(204));",
+                  "pm.test('Session cookies are cleared', () => {",
+                  "    const headers = pm.response.headers.all().filter((entry) => entry.key.toLowerCase() === 'set-cookie');",
+                  "    pm.expect(headers.some((entry) => entry.value.startsWith('accessToken=;'))).to.eql(true);",
+                  "    pm.expect(headers.some((entry) => entry.value.startsWith('refreshToken=;') && entry.value.includes('; Path=/api/auth'))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "accessToken={{accessToken}}; refreshToken={{refreshToken}}; logoutToken={{logoutToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "Reject the logged-out refresh token [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Invalid or expired refresh token\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refreshToken={{refreshToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Logout again, with no cookie [204]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(204));",
+                  "pm.test('Session cookies are cleared', () => {",
+                  "    const headers = pm.response.headers.all().filter((entry) => entry.key.toLowerCase() === 'set-cookie');",
+                  "    pm.expect(headers.some((entry) => entry.value.startsWith('accessToken=;'))).to.eql(true);",
+                  "    pm.expect(headers.some((entry) => entry.value.startsWith('refreshToken=;') && entry.value.includes('; Path=/api/auth'))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "Logout with invalid cookie [204]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(204));",
+                  "pm.test('Session cookies are cleared', () => {",
+                  "    const headers = pm.response.headers.all().filter((entry) => entry.key.toLowerCase() === 'set-cookie');",
+                  "    pm.expect(headers.some((entry) => entry.value.startsWith('accessToken=;'))).to.eql(true);",
+                  "    pm.expect(headers.some((entry) => entry.value.startsWith('refreshToken=;') && entry.value.includes('; Path=/api/auth'))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refreshToken=invalid"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "Me without cookies [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Authentication required\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Me with invalid access cookie [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Authentication required\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "accessToken=invalid"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Me cannot take identity from query [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Authentication required\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me?userId=000000000000000000000001"
+          }
+        },
+        {
+          "name": "Refresh with no cookie [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Invalid or expired refresh token\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Refresh with invalid cookie [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Invalid or expired refresh token\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refreshToken=invalid"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Refresh with an unknown well-formed cookie [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Invalid or expired refresh token\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refreshToken=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Login with the wrong password [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Invalid email or password\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"intentional-wrong-password\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login with an unknown email [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Invalid email or password\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"missing-{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login with an invalid email [400]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Enter a valid email address\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"invalid\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login with a short password [400]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Password must have at least 8 characters and at most 72 bytes\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"short\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Register with an invalid email [400]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Enter a valid email address\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"invalid\",\n  \"password\": \"{{testPassword}}\",\n  \"name\": \"Test User\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Register with a structured email input [400]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Enter a valid email address\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": {\n    \"example\": \"value\"\n  },\n  \"password\": \"{{testPassword}}\",\n  \"name\": \"Test User\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Malformed login JSON [400]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(400));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Invalid request\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Reject a different Origin [403]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(403));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Origin not allowed\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "http://other.example.com"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Logout the login session [204]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(204));",
+                  "pm.test('Session cookies are cleared', () => {",
+                  "    const headers = pm.response.headers.all().filter((entry) => entry.key.toLowerCase() === 'set-cookie');",
+                  "    pm.expect(headers.some((entry) => entry.value.startsWith('accessToken=;'))).to.eql(true);",
+                  "    pm.expect(headers.some((entry) => entry.value.startsWith('refreshToken=;') && entry.value.includes('; Path=/api/auth'))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "accessToken={{accessToken}}; refreshToken={{refreshToken}}; logoutToken={{logoutToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rate limit",
+      "description": "Run a request for 21 iterations from a fresh development test database or after the 15-minute limit window. Restarting the API keeps the shared counters.",
+      "item": [
+        {
+          "name": "Register rate limit [400, then 429]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(pm.info.iteration === 20 ? 429 : 400));",
+                  "if (pm.info.iteration === 20) pm.test('Retry-After is present', () => pm.expect(pm.response.headers.has('Retry-After')).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Run only this request for 21 iterations."
+          }
+        },
+        {
+          "name": "Login rate limit [400, then 429]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(pm.info.iteration === 20 ? 429 : 400));",
+                  "if (pm.info.iteration === 20) pm.test('Retry-After is present', () => pm.expect(pm.response.headers.has('Retry-After')).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Run only this request for 21 iterations."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Expiration fixtures",
+      "description": "Run individual requests against a development instance. Use local-only Postman environment values with tokens from a disposable test account. For access expiration, retain the test access token and send it after 15 minutes. For refresh expiration, retain the current test refresh token and set only its matching test record's expiresAt to a date in the past in the development database.",
+      "item": [
+        {
+          "name": "Expired access token [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Authentication required\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "accessToken={{expiredAccessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Expired refresh token [401]",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', () => pm.response.to.have.status(401));",
+                  "pm.test('Expected error message', () => pm.expect(pm.response.json().message).to.eql(\"Invalid or expired refresh token\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "refreshToken={{expiredRefreshToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!['GET', 'HEAD', 'OPTIONS'].includes(pm.request.method) && !pm.request.headers.has('Origin')) {",
+          "    pm.request.headers.add({ key: 'Origin', value: pm.variables.get('clientOrigin') });",
+          "}"
+        ]
+      }
+    }
+  ]
+}

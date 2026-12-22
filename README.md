@@ -1,16 +1,44 @@
-# React + Vite
+# FinTrack
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+FinTrack is a personal finance dashboard. The React app lives in `frontend/` and runs with Vite and Tailwind CSS 3.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+From the repository root:
 
-## React Compiler
+```sh
+cd frontend
+npm ci
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Open the local URL printed by Vite for the public landing page. After signing in, the dashboard is at `/dashboard`.
 
-## Expanding the ESLint configuration
+## Build and lint
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+From `frontend/`:
+
+```sh
+npm run build
+npm run lint
+```
+
+## Backend integration tests
+
+Use Node.js 24 LTS and run these commands from the repository root in PowerShell:
+
+```powershell
+cd backend
+npm.cmd ci
+npm.cmd test -- --reporter=verbose
+```
+
+Vitest runs the ES-module backend through Supertest. The suite starts a temporary MongoDB replica set on loopback, seeds its own fixtures, and removes its data on teardown. The first run downloads and caches a MongoDB executable. You can run the suite with no `.env`, Atlas connection string, or running FinTrack server.
+
+## Auth and deployment
+
+- Use a verified Resend sender and set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in `backend/.env` for signup and password recovery. A signup request returns `202` with the same body for new and registered addresses. The new account becomes active after the recipient opens the 15-minute link and chooses their name and password.
+- Set `NODE_ENV=production` and an HTTPS `CLIENT_URL` for a deployed app. Serve API requests through HTTPS. If TLS ends at a reverse proxy, set `TRUSTED_PROXIES` to the comma-separated addresses or CIDRs of the proxies you operate. The last trusted proxy must replace incoming forwarding headers. Keep the API listener private behind it and exclude `/api` from CDN caching.
+- Set `CLIENT_URL` to the exact frontend origin, including its port in development. Postman requests use the collection’s `clientOrigin` to match it. Store test credentials and verification tokens in local Postman variables.
+- Deploy the API instances against the same MongoDB database for shared rate limits. Existing refresh cookies can obtain the updated session cookies on the next refresh. Existing users can still sign in.
+- Retire the legacy demo when publishing FinTrack. On the same browser origin, the updated frontend removes the old sign-in marker and strips plaintext passwords from legacy records while preserving the remaining data.

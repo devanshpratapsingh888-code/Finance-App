@@ -1,0 +1,8 @@
+date,type,category,title,amount_inr,description,payment_method
+2026-06-01,income,Salary,June salary,34000.00,Monthly pay,Bank transfer
+2026-06-02,expense,Food,"Lunch, tea and snacks",275.50,"Cafe ""Green Leaf""",UPI
+2026-06-02,expense,Food,"Lunch, tea and snacks",275.50,Duplicate of the previous row,UPI
+2026-06-03,expense,Transport,Bus tickets,45.00,,Cash
+2026-06-04,expense,Food,Bad amount,12.345,More than two decimal places,Card
+2026-06-31,expense,Food,Bad date,60.00,June has 30 days,Cash
+2026-06-05,expense,Salary,Wrong category type,75.00,Salary is an income category,Cash
