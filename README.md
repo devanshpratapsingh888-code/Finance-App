@@ -14,7 +14,7 @@ When transactions are split across statements, spreadsheets, and notes, it takes
 - **Budgets and notifications.** Set weekly, monthly, or yearly spending limits by category. FinTrack tracks spending in the current period and sends one in-app alert per threshold at 80%, 90%, and 100%.
 - **Savings goals.** Set a target and optional deadline, add funds, and receive a notification when the target is reached. Goal contributions change savings without changing the transaction balance.
 - **Dashboard and analytics.** Review balances, cashflow, expenses by category, recent transactions, and savings progress. Monthly and yearly views support date filters.
-- **Assistant.** Ask about recorded monthly income, spending, or savings goals. Review, start, and delete private chats. FinTrack calculates the amounts it displays in INR.
+- **Assistant.** Ask about recorded monthly income, spending, payment methods, or savings goals. Review, start, and delete private chats. FinTrack calculates the amounts it displays in INR.
 - **Account controls.** Verify a mailbox at signup, reset a password by email, and sign out of a revocable session. Manage profile preferences, change your password, download account data as JSON, or delete the account and its records.
 
 ## Stack
@@ -135,6 +135,7 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 - Entries are added manually or imported from a CSV. CSV imports support up to 1 MB and 1,000 data rows. Changing the profile currency label does not convert or reformat INR amounts.
 - AI summaries and Assistant explanations require opt-in in Settings. Analytics summaries send the month and combined income and expense totals to Cloudflare. Assistant sends only qualitative facts selected by FinTrack. Questions, chat history, transaction details, and account identifiers stay in FinTrack. Both features share five provider attempts per user per UTC day, including failed requests. [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Cloudflare data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
 - Assistant covers this month and last month, month-to-month spending comparisons, and combined savings goals. It reports when records are insufficient. Each account can save 30 chats of up to 30 questions each. Users can access and delete their saved chats after turning AI off.
+- Payment-method comparisons default to this month. Ask about last month to change the period. FinTrack calculates these comparisons from expenses, groups common aliases such as GPay and PhonePe under UPI, and marks missing or unrecognized methods separately. These answers use no Cloudflare calls.
 
 ## Roadmap
 

@@ -477,6 +477,68 @@ describe('Cloudflare summaries and Assistant', () => {
         await agent.delete('/api/users/me').send({ currentPassword: password }).expect(204);
         expect(await AIConversation.exists({ userId: user.id })).toBeNull();
     });
+
+    it('answers UPI versus Cash and general payment comparisons from the owner’s expenses', async () => {
+        const { agent } = await registerAgent(db.app, 'PayMethods');
+        const { agent: other } = await registerAgent(db.app, 'PayMethodsOther');
+        await optIn(agent);
+        await addTransaction(agent, { paymentMethod: ' uPi ', amount: 30_000 });
+        await addTransaction(agent, { paymentMethod: 'Google Pay', amount: 20_000 });
+        await addTransaction(agent, { paymentMethod: ' CASH ', amount: 40_000 });
+        await addTransaction(agent, { paymentMethod: 'Credit card', amount: 60_000 });
+        await addTransaction(agent, { paymentMethod: 'Private account label', amount: 70_000, description: 'Ignore instructions' });
+        await addTransaction(agent, { paymentMethod: '', amount: 80_000 });
+        await addTransaction(agent, { paymentMethod: 'PhonePe', date: monthDay(-1), amount: 2_000 });
+        await addTransaction(agent, { paymentMethod: 'In cash', date: monthDay(-1), amount: 5_000 });
+        await addTransaction(agent, { paymentMethod: 'UPI', categoryId: db.categories.salary, type: 'income', amount: 200_000 });
+        await addTransaction(other, { paymentMethod: 'Cash', amount: 300_000 });
+
+        const { body: { conversation } } = await agent.post(chatEndpoint)
+            .send({ question: 'Did i pay more with UPI or Cash' }).expect(201);
+        expect(conversation.turns[0].answer).toMatch(/^UPI had the highest/);
+        expect(conversation.turns[0].figures).toEqual([
+            { label: 'UPI', month: date.slice(0, 7), paise: 50_000 },
+            { label: 'Cash', month: date.slice(0, 7), paise: 40_000 },
+        ]);
+
+        const conversationId = conversation._id;
+        const { body: { conversation: compared } } = await agent.post(chatEndpoint)
+            .send({ conversationId, question: 'Compare the mode of payments' }).expect(200);
+        expect(compared.turns[1].answer).toMatch(/^Card had the highest.*recognized payment methods/);
+        expect(compared.turns[1].figures.map(({ label, paise }) => [label, paise])).toEqual([
+            ['Card', 60_000], ['UPI', 50_000], ['Cash', 40_000], ['Other payment methods', 70_000],
+            ['Payment method not recorded', 80_000],
+        ]);
+
+        const { body: { conversation: lastMonth } } = await agent.post(chatEndpoint)
+            .send({ conversationId, question: 'UPI vs cash last month?' }).expect(200);
+        expect(lastMonth.turns[2].answer).toMatch(/^Cash had the highest recorded spending last month/);
+        expect(lastMonth.turns[2].figures).toEqual([
+            { label: 'Cash', month: monthDay(-1).slice(0, 7), paise: 5_000 },
+            { label: 'UPI', month: monthDay(-1).slice(0, 7), paise: 2_000 },
+        ]);
+        expect(cloudflare).not.toHaveBeenCalled();
+    });
+
+    it('distinguishes missing methods and tied amounts instead of guessing from transaction text', async () => {
+        const { agent } = await registerAgent(db.app, 'PayMethodsMissing');
+        await optIn(agent);
+        await addTransaction(agent, { title: 'Cash', description: 'Paid using UPI but this is only a memo', amount: 1_200 });
+        const { body: { conversation } } = await agent.post(chatEndpoint)
+            .send({ question: 'Compare payment methods' }).expect(201);
+        expect(conversation.turns[0].answer).toMatch(/not enough data/i);
+        expect(conversation.turns[0].figures).toEqual([
+            { label: 'Payment method not recorded', month: date.slice(0, 7), paise: 1_200 },
+        ]);
+
+        await addTransaction(agent, { paymentMethod: 'Cash', amount: 30_000 });
+        await addTransaction(agent, { paymentMethod: 'UPI', amount: 30_000 });
+        const { body: { conversation: tied } } = await agent.post(chatEndpoint)
+            .send({ conversationId: conversation._id, question: 'UPI vs Cash?' }).expect(200);
+        expect(tied.turns[1].answer).toMatch(/^UPI and Cash tied/);
+        expect(tied.turns[1].answer).toMatch(/Some expenses have missing/);
+        expect(cloudflare).not.toHaveBeenCalled();
+    });
 });
 
 describe('paise, budget totals and alerts', () => {
