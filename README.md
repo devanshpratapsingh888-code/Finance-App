@@ -1,44 +1,136 @@
 # FinTrack
 
-FinTrack is a personal finance dashboard. The React app lives in `frontend/` and runs with Vite and Tailwind CSS 3.
+FinTrack is a MERN personal finance manager for tracking income, expenses, budgets, and savings goals in INR.
 
-## Run locally
+[Live app](https://finance-app-iota-orpin.vercel.app) · [API health](https://finance-app-iota-orpin.vercel.app/api/health)
 
-From the repository root:
+## Problem
+
+When transactions are split across statements, spreadsheets, and notes, it takes extra work to see where money went or whether a budget is on track. FinTrack puts those records in one place and turns them into cashflow reports, budget alerts, and savings progress.
+
+## Features
+
+- **Transactions and categories.** Record income and expenses, manage categories, and search, filter, and paginate the ledger. Export filtered transactions or preview a CSV import with validation errors and likely duplicates before saving.
+- **Budgets and notifications.** Set weekly, monthly, or yearly spending limits by category. FinTrack tracks spending in the current period and sends one in-app alert per threshold at 80%, 90%, and 100%.
+- **Savings goals.** Set a target and optional deadline, add funds, and receive a notification when the target is reached. Goal contributions change savings without changing the transaction balance.
+- **Dashboard and analytics.** Review balances, cashflow, expenses by category, recent transactions, and savings progress. Monthly and yearly views support date filters.
+- **Account controls.** Verify a mailbox at signup, reset a password by email, and sign out of a revocable session. Manage profile preferences, change your password, download account data as JSON, or delete the account and its records.
+
+## Stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React 19, Vite, React Router, Tailwind CSS 3, Recharts, Axios |
+| Forms | React Hook Form and Zod |
+| Backend | Node.js ES modules, Express, Mongoose, MongoDB |
+| Email and hosting | Resend, Render, Vercel, MongoDB Atlas |
+| Tests | Vitest, Supertest, and a disposable MongoDB replica set |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    browser["Browser · React"] -->|"Same-origin /api requests"| edge["Vercel rewrite / Vite dev proxy"]
+    edge --> api["Express API · Render in production"]
+    api -->|"Mongoose"| db[("MongoDB replica set · Atlas in production")]
+    api -->|"Account verification and recovery"| email["Resend"]
+```
+
+- [`frontend/`](frontend/) renders the app and sends same-origin API requests. [`vercel.json`](frontend/vercel.json) forwards `/api/*` to Render and serves `index.html` for client-side routes. In development, Vite proxies API requests to port 5000.
+- [`backend/`](backend/) uses route handlers, controllers, and Mongoose models. Protected routes derive the owner from a verified session and scope user data to that owner. Access and rotating refresh tokens use HttpOnly cookies, with Secure enabled in production.
+- Money is stored as integer paise. MongoDB aggregations calculate cashflow and budget spending from transaction records. MongoDB transactions also coordinate writes such as CSV import, alert creation, and account deletion.
+
+## Screenshots
+
+### Landing page
+
+![FinTrack landing page with links to sign in and create an account](docs/screenshots/landing.png)
+
+### Dashboard
+
+![FinTrack dashboard showing INR balances, cashflow, expense categories, and recent activity](docs/screenshots/dashboard.png)
+
+The dashboard screenshot uses synthetic records in a disposable local database.
+
+## Local setup
+
+Install **Node.js 24 LTS** and Git, and have a MongoDB replica set available. You can use an Atlas cluster or a local replica set. The write paths use MongoDB transactions.
 
 ```sh
-cd frontend
-npm ci
-npm run dev
+git clone --branch fintrack https://github.com/devanshpratapsingh888-code/Finance-App.git
+cd Finance-App
+npm --prefix backend ci
+npm --prefix frontend ci
 ```
 
-Open the local URL printed by Vite for the public landing page. After signing in, the dashboard is at `/dashboard`.
-
-## Build and lint
-
-From `frontend/`:
+Copy [`backend/.env.example`](backend/.env.example) to `backend/.env` and fill in the settings below. For Atlas, use a database user with `readWrite` on `fintrack` and allowlist the machine running the backend. Generate a secret and paste the output into the private env file.
 
 ```sh
-npm run build
-npm run lint
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+npm --prefix backend run seed
+npm --prefix backend run dev
 ```
 
-## Backend integration tests
+In a second terminal from the repository root, start the frontend.
 
-Use Node.js 24 LTS and run these commands from the repository root in PowerShell:
-
-```powershell
-cd backend
-npm.cmd ci
-npm.cmd test -- --reporter=verbose
+```sh
+npm --prefix frontend run dev -- --port 5173 --strictPort
 ```
 
-Vitest runs the ES-module backend through Supertest. The suite starts a temporary MongoDB replica set on loopback, seeds its own fixtures, and removes its data on teardown. The first run downloads and caches a MongoDB executable. You can run the suite with no `.env`, Atlas connection string, or running FinTrack server.
+Open [http://localhost:5173](http://localhost:5173) and verify that [`/api/health`](http://localhost:5173/api/health) returns `{"ok":true}`. Configure a Resend sender before testing signup or password reset.
 
-## Auth and deployment
+### Development checks
 
-- Use a verified Resend sender and set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in `backend/.env` for signup and password recovery. A signup request returns `202` with the same body for new and registered addresses. The new account becomes active after the recipient opens the 15-minute link and chooses their name and password.
-- Set `NODE_ENV=production` and an HTTPS `CLIENT_URL` for a deployed app. Serve API requests through HTTPS. If TLS ends at a reverse proxy, set `TRUSTED_PROXIES` to the comma-separated addresses or CIDRs of the proxies you operate. The last trusted proxy must replace incoming forwarding headers. Keep the API listener private behind it and exclude `/api` from CDN caching.
-- Set `CLIENT_URL` to the exact frontend origin, including its port in development. Postman requests use the collection’s `clientOrigin` to match it. Store test credentials and verification tokens in local Postman variables.
-- Deploy the API instances against the same MongoDB database for shared rate limits. Existing refresh cookies can obtain the updated session cookies on the next refresh. Existing users can still sign in.
-- Retire the legacy demo when publishing FinTrack. On the same browser origin, the updated frontend removes the old sign-in marker and strips plaintext passwords from legacy records while preserving the remaining data.
+```sh
+npm --prefix backend test -- --reporter=verbose
+npm --prefix frontend run lint
+npm --prefix frontend run build
+```
+
+The backend suite starts its own loopback replica set and stubs email delivery. Its first run downloads a MongoDB binary. It requires no Atlas credentials or running app.
+
+## Environment variables
+
+Set these in `backend/.env` locally or in Render’s Environment settings for production. Keep credentials out of Git. The frontend requires no environment variables.
+
+| Variable | Purpose |
+| --- | --- |
+| `PORT` | HTTP listener port. Defaults to `5000` locally. Render supplies its own `PORT`. |
+| `MONGO_URI` | MongoDB connection string for the `fintrack` database. For Atlas, use `/fintrack` before any query options. |
+| `JWT_SECRET` | At least 32 bytes. Use a separately generated random value in each environment. |
+| `CLIENT_URL` | Exact frontend origin, such as `http://localhost:5173`. Production requires HTTPS. |
+| `NODE_ENV` | `development` locally. Set `production` on Render to enforce HTTPS and Secure cookies. |
+| `TRUSTED_PROXIES` | Comma-separated trusted reverse proxy addresses or CIDRs. Leave blank for direct local requests. Configure only the actual proxy hops in production. |
+| `RESEND_API_KEY` | Sending-access API key for signup verification and password recovery. |
+| `RESEND_FROM_EMAIL` | Sender address on a verified domain. Use `onboarding@resend.dev` for tests limited to your Resend account email. |
+
+For the hosted setup, use `backend/` as the Render service root and `frontend/` as the Vercel project root. Point both services at `fintrack`, set Render’s health check to `/api/health`, and allowlist the service’s outbound IP ranges in Atlas. In Postman, set `clientOrigin` to match `CLIENT_URL`.
+
+## API overview
+
+All routes are under `/api`. Account and finance endpoints require a valid session, except for the public authentication flows and health check. State-changing requests must come from the configured frontend origin.
+
+| Area | Representative endpoints |
+| --- | --- |
+| Health | `GET /health` |
+| Auth | `POST /auth/register`, `/auth/verify-email`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`. `GET /auth/me` returns the current user. |
+| Categories | `GET` and `POST /categories`. `PUT` and `DELETE /categories/:id`. |
+| Transactions | `GET` and `POST /transactions`. `GET`, `PUT`, and `DELETE /transactions/:id`. |
+| CSV | `GET /transactions/export`. `POST /transactions/import` previews a `text/csv` body. Resubmit the same file with `?confirm=true` and the preview token in `X-Import-Preview` to save. |
+| Budgets | `GET` and `POST /budgets`. `GET`, `PUT`, and `DELETE /budgets/:id`. |
+| Goals | `GET` and `POST /goals`. `GET`, `PUT`, and `DELETE /goals/:id`. `POST /goals/:id/add-funds` adds funds. |
+| Analytics | `GET /analytics/summary`, `/analytics/monthly`, `/analytics/categories`, and `/analytics/yearly`. |
+| Notifications | `GET /notifications` and `/notifications/unread-count`. `PATCH /notifications/:id/read` and `/notifications/read-all`. `DELETE /notifications/:id`. |
+| Account | `PUT /users/me` and `/users/me/password`. `GET /users/me/export`. `DELETE /users/me`. |
+
+## Limitations
+
+- The live deployment uses Resend’s test sender. Signup and reset emails were verified with the Resend account inbox. Delivery to other recipients requires a verified sending domain. [Resend test sender limits](https://resend.com/docs/guides/neon-integration)
+- The free Render backend can spin down during inactivity, so an initial API request may take longer. [Render free instances](https://render.com/docs/free)
+- Entries are added manually or imported from a CSV. CSV imports support up to 1 MB and 1,000 data rows. Changing the profile currency label does not convert or reformat INR amounts.
+
+## Roadmap
+
+- Verify a sending domain so signup and password recovery are available to other users.
+- Add browser-based regression tests for signup, password reset, and mobile layouts.
+- Add scheduled reminders for recurring bills.
