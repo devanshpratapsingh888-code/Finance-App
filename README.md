@@ -103,6 +103,8 @@ Set these in `backend/.env` locally or in Render’s Environment settings for pr
 | `TRUSTED_PROXIES` | Comma-separated trusted reverse proxy addresses or CIDRs. Leave blank for direct local requests. Configure only the actual proxy hops in production. |
 | `RESEND_API_KEY` | Sending-access API key for signup verification and password recovery. |
 | `RESEND_FROM_EMAIL` | Sender address on a verified domain. Use `onboarding@resend.dev` for tests limited to your Resend account email. |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID for optional AI spending summaries. |
+| `CLOUDFLARE_API_TOKEN` | Workers AI API token for the same account. Create it under **Workers AI → Use REST API**. [Cloudflare REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) |
 
 For the hosted setup, use `backend/` as the Render service root and `frontend/` as the Vercel project root. Point both services at `fintrack`, set Render’s health check to `/api/health`, and allowlist the service’s outbound IP ranges in Atlas. In Postman, set `clientOrigin` to match `CLIENT_URL`.
 
@@ -120,6 +122,7 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 | Budgets | `GET` and `POST /budgets`. `GET`, `PUT`, and `DELETE /budgets/:id`. |
 | Goals | `GET` and `POST /goals`. `GET`, `PUT`, and `DELETE /goals/:id`. `POST /goals/:id/add-funds` adds funds. |
 | Analytics | `GET /analytics/summary`, `/analytics/monthly`, `/analytics/categories`, and `/analytics/yearly`. |
+| AI summaries | `POST /ai/monthly-summary` generates a summary for the current month with no request parameters. Set `aiConsent` through `PUT /users/me`. |
 | Notifications | `GET /notifications` and `/notifications/unread-count`. `PATCH /notifications/:id/read` and `/notifications/read-all`. `DELETE /notifications/:id`. |
 | Account | `PUT /users/me` and `/users/me/password`. `GET /users/me/export`. `DELETE /users/me`. |
 
@@ -128,6 +131,7 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 - The live deployment uses Resend’s test sender. Signup and reset emails were verified with the Resend account inbox. Delivery to other recipients requires a verified sending domain. [Resend test sender limits](https://resend.com/docs/guides/neon-integration)
 - The free Render backend can spin down during inactivity, so an initial API request may take longer. [Render free instances](https://render.com/docs/free)
 - Entries are added manually or imported from a CSV. CSV imports support up to 1 MB and 1,000 data rows. Changing the profile currency label does not convert or reformat INR amounts.
+- AI summaries are off until a user enables them in Settings. Each request sends only the month and combined income and expense totals to Cloudflare. FinTrack allows five provider attempts per user per UTC day. This includes failed provider requests. Cloudflare's free allowance is shared across the account. [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Cloudflare data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
 
 ## Roadmap
 

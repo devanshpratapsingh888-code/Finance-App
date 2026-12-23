@@ -44,19 +44,22 @@ function ProfileSettings({ user, onUpdate }) {
     const [name, setName] = useState(user.name);
     const [currency, setCurrency] = useState(user.currency);
     const [timezone, setTimezone] = useState(user.timezone);
+    const [aiConsent, setAiConsent] = useState(user.aiConsent === true);
     const currencyList = useId();
     const timezoneList = useId();
     const currencyHelp = useId();
+    const aiHelp = useId();
     const action = useSettingsAction('Could not save your profile.');
 
     function submit(event) {
         event.preventDefault();
         void action.run(async () => {
-            const { data } = await api.put('/users/me', { name, currency, timezone });
+            const { data } = await api.put('/users/me', { name, currency, timezone, aiConsent });
             onUpdate(data.user);
             setName(data.user.name);
             setCurrency(data.user.currency);
             setTimezone(data.user.timezone);
+            setAiConsent(data.user.aiConsent === true);
             toast.success('Settings saved');
         });
     }
@@ -85,6 +88,17 @@ function ProfileSettings({ user, onUpdate }) {
                         <input list={timezoneList} required maxLength={64} value={timezone} onChange={(event) => setTimezone(event.target.value)} className={inputClass} />
                         <datalist id={timezoneList}>{timezoneOptions.map((zone) => <option key={zone} value={zone} />)}</datalist>
                     </label>
+                    <div className="space-y-1 sm:col-span-2">
+                        <label className="flex items-start gap-2 text-sm font-medium text-gray-700">
+                            <input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)}
+                                aria-describedby={aiHelp} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
+                            <span>Allow AI spending summaries</span>
+                        </label>
+                        <p id={aiHelp} className="text-sm text-gray-600">
+                            When you request a summary, FinTrack sends the month and your combined income and expense totals
+                            to Cloudflare Workers AI. Uncheck this box and save to turn it off.
+                        </p>
+                    </div>
                 </fieldset>
                 <p id={currencyHelp} className="mt-3 text-sm text-gray-600">
                     Changing the currency label does not convert amounts. FinTrack stores amounts in paise and shows them in INR.

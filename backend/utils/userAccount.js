@@ -22,6 +22,7 @@ export function publicUser(user) {
         email: user.email,
         currency: user.currency,
         timezone: user.timezone,
+        aiConsent: user.aiConsent === true,
     };
 }
 

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Percent, TrendingUp } from 'lucide-react';
 import MainLayout from '../layout/MainLayout';
+import AiInsights from '../components/dashboard/AiInsights';
 import CashflowChart from '../components/dashboard/CashflowChart';
 import { ReportMetric, ReportState } from '../components/dashboard/ReportPanel';
+import { useAuth } from '../context/AuthContext';
 import { useReport } from '../hooks/useReport';
 import { cn } from '../lib/utils';
 import { formatINR } from '../utils/money';
@@ -12,6 +14,7 @@ const EMPTY_DATES = { from: '', to: '' };
 const dateInput = 'w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20';
 
 export default function Insights() {
+    const { currentUser } = useAuth();
     const [view, setView] = useState('monthly');
     const [draft, setDraft] = useState(EMPTY_DATES);
     const [dates, setDates] = useState(EMPTY_DATES);
@@ -104,6 +107,7 @@ export default function Insights() {
                         <CashflowChart title={view === 'monthly' ? 'Monthly cashflow trend' : 'Yearly cashflow trend'} data={report.data ?? []} />
                     </div>
                 </ReportState>
+                <AiInsights consent={currentUser.aiConsent} />
             </div>
         </MainLayout>
     );

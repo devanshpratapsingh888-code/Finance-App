@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import PendingRegistration from '../models/PendingRegistration.js';
 import RateLimitBucket from '../models/RateLimitBucket.js';
@@ -62,6 +62,7 @@ describe('authentication', () => {
         }).expect(201);
         expect(body.user).toEqual({
             id: expect.any(String), name: input.name, email: input.email, currency: 'INR', timezone: 'Asia/Kolkata',
+            aiConsent: false,
         });
         expect(cookieHeader(headers, 'accessToken')).toMatch(/Max-Age=900; Path=\/;.*HttpOnly; SameSite=Lax/);
         expect(cookieHeader(headers, 'refreshToken')).toMatch(/Max-Age=604800; Path=\/api\/auth;.*HttpOnly; SameSite=Lax/);
@@ -259,6 +260,118 @@ describe('resource ownership', () => {
         const { body } = await visitor.put('/api/users/me').query({ userId: user.id }).send({ name: 'Changed' }).expect(200);
         expect(body.user.id).toBe(visitorUser.id);
         await owner.get('/api/auth/me').expect(200, { user });
+    });
+});
+
+describe('Cloudflare monthly summaries', () => {
+    const endpoint = '/api/ai/monthly-summary';
+    const providerUrl = 'https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions';
+    const summary = 'This month you recorded ₹1,000 of income and spent ₹250.';
+    let fetchSpy;
+    let cloudflare;
+
+    beforeEach(() => {
+        vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', '0123456789abcdef0123456789abcdef');
+        vi.stubEnv('CLOUDFLARE_API_TOKEN', 'test-workers-ai-token');
+        const emailFetch = globalThis.fetch;
+        cloudflare = vi.fn(async () => Response.json({ choices: [{ message: { content: summary } }] }));
+        fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((url, options) =>
+            url === providerUrl ? cloudflare(url, options) : emailFetch(url, options));
+    });
+
+    afterEach(() => {
+        fetchSpy.mockRestore();
+    });
+
+    async function optIn(agent) {
+        const { body } = await agent.put('/api/users/me').send({ aiConsent: true, timezone: 'UTC' }).expect(200);
+        expect(body.user.aiConsent).toBe(true);
+    }
+
+    it('requires authentication and consent, validates input and hides AI when credentials are missing', async () => {
+        await client(db.app).post(endpoint).expect(401);
+        const { agent } = await registerAgent(db.app, 'AiPrivacy');
+        await agent.post(endpoint).expect(403);
+        await agent.put('/api/users/me').send({ aiConsent: 'true' }).expect(400);
+        await optIn(agent);
+        await agent.post(endpoint).query({ userId: 'other' }).expect(400);
+        await agent.post(endpoint).send({ prompt: 'custom prompt' }).expect(400);
+        const { body } = await agent.post(endpoint).expect(200);
+        expect(body).toEqual({ month: date.slice(0, 7), summary: null });
+        vi.stubEnv('CLOUDFLARE_API_TOKEN', '');
+        await agent.post(endpoint).expect(503);
+        vi.stubEnv('CLOUDFLARE_API_TOKEN', 'test-workers-ai-token');
+        await agent.put('/api/users/me').send({ aiConsent: false }).expect(200);
+        await agent.post(endpoint).expect(403);
+        expect(cloudflare).not.toHaveBeenCalled();
+    });
+
+    it('sends only current-month aggregates for the verified user', async () => {
+        const { agent } = await registerAgent(db.app, 'AiOwner');
+        const { agent: other } = await registerAgent(db.app, 'AiOther');
+        await optIn(agent);
+        await addTransaction(agent, { title: 'Private transaction', description: 'Private memo' });
+        await addTransaction(agent, { categoryId: db.categories.salary, type: 'income', amount: 100_000 });
+        await addTransaction(agent, { date: monthDay(-1), amount: 80_000 });
+        await addTransaction(other, { amount: 60_000 });
+
+        await agent.post(endpoint).expect(200, { month: date.slice(0, 7), summary });
+        expect(cloudflare).toHaveBeenCalledTimes(1);
+        const [, options] = cloudflare.mock.calls[0];
+        expect(options.headers.Authorization).toBe('Bearer test-workers-ai-token');
+        const requestBody = JSON.parse(options.body);
+        expect(requestBody.model).toBe('@cf/openai/gpt-oss-20b');
+        expect(JSON.parse(requestBody.messages[1].content)).toEqual({
+            month: date.slice(0, 7), incomePaise: 100_000, expensePaise: 25_000,
+        });
+        expect(options.body).not.toMatch(/Private transaction|Private memo/);
+    });
+
+    it('atomically caps parallel requests per user and resets the count on a new UTC day', async () => {
+        const { agent, user } = await registerAgent(db.app, 'AiLimited');
+        const { agent: other } = await registerAgent(db.app, 'AiSeparate');
+        await optIn(agent);
+        await optIn(other);
+        await addTransaction(agent);
+        await addTransaction(other);
+
+        const responses = await Promise.all(Array.from({ length: 8 }, () => agent.post(endpoint)));
+        expect(responses.map(({ status }) => status).sort()).toEqual([200, 200, 200, 200, 200, 429, 429, 429]);
+        expect(responses.find(({ status }) => status === 429).headers['retry-after']).toMatch(/^\d+$/);
+        expect(cloudflare).toHaveBeenCalledTimes(5);
+        await other.post(endpoint).expect(200);
+
+        await User.updateOne({ _id: user.id }, { aiUsageDay: '2000-01-01' });
+        await agent.post(endpoint).expect(200);
+        const usage = await User.findById(user.id).select('+aiUsageDay +aiUsageCount');
+        expect(usage.aiUsageCount).toBe(1);
+        expect(usage.aiUsageDay).toBe(new Date().toISOString().slice(0, 10));
+    });
+
+    it('handles provider limits, malformed responses, errors and timeouts without leaking details', async () => {
+        const { agent, user } = await registerAgent(db.app, 'AiUpstream');
+        await optIn(agent);
+        await addTransaction(agent);
+        cloudflare.mockResolvedValueOnce(new Response('provider-only detail', { status: 429 }));
+        await agent.post(endpoint).expect(503, { message: 'AI summaries are temporarily unavailable. Try again later.' });
+        cloudflare.mockResolvedValueOnce(Response.json({ choices: [] }));
+        await agent.post(endpoint).expect(502, { message: 'Could not generate an AI summary.' });
+        cloudflare.mockRejectedValueOnce(new Error('provider-only detail'));
+        await agent.post(endpoint).expect(502, { message: 'Could not generate an AI summary.' });
+
+        const timeout = AbortSignal.timeout;
+        const timeoutSpy = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => timeout(ms === 12_000 ? 5 : ms));
+        try {
+            cloudflare.mockImplementationOnce((_url, { signal }) => new Promise((_resolve, reject) => {
+                signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+            }));
+            await agent.post(endpoint).expect(504, { message: 'The AI summary timed out. Try again later.' });
+        } finally {
+            timeoutSpy.mockRestore();
+        }
+        expect(cloudflare).toHaveBeenCalledTimes(4);
+        const usage = await User.findById(user.id).select('+aiUsageCount');
+        expect(usage.aiUsageCount).toBe(4);
     });
 });
 

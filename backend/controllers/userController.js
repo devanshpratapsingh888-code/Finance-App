@@ -29,11 +29,16 @@ function currentAccount(req) {
 
 function readProfileFields(body) {
     const keys = Object.keys(body ?? {});
-    if (!keys.length || keys.some((key) => !['name', 'currency', 'timezone'].includes(key))) {
-        return { message: 'Provide name, currency or timezone' };
+    if (!keys.length || keys.some((key) => !['name', 'currency', 'timezone', 'aiConsent'].includes(key))) {
+        return { message: 'Provide name, currency, timezone or AI consent' };
     }
     const fields = {};
     for (const key of keys) {
+        if (key === 'aiConsent') {
+            if (typeof body[key] !== 'boolean') return { message: 'AI consent must be true or false' };
+            fields[key] = body[key];
+            continue;
+        }
         if (typeof body[key] !== 'string' || !body[key].trim()) return { message: `Enter a valid ${key}` };
         fields[key] = body[key].trim();
     }
