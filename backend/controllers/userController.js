@@ -17,10 +17,10 @@ import { BCRYPT_COST, passwordError, publicUser, replacePassword, sessionVersion
 const currencyCodes = new Set(Intl.supportedValuesOf('currency'));
 const relatedRecords = {
     categories: [Category, 'name type icon color isDefault createdAt updatedAt'],
-    transactions: [Transaction, 'categoryId title amount type date description paymentMethod createdAt updatedAt'],
+    transactions: [Transaction, 'categoryId title amount type date description paymentMethod unusualSpending createdAt updatedAt'],
     budgets: [Budget, 'categoryId amount period startDate endDate alertsSent createdAt updatedAt'],
     goals: [Goal, 'title targetAmount currentAmount deadline status color createdAt updatedAt'],
-    notifications: [Notification, 'title message type isRead deletedAt createdAt budgetId budgetPeriod calendarStart threshold'],
+    notifications: [Notification, 'title message type isRead deletedAt createdAt budgetId budgetPeriod calendarStart threshold transactionId'],
     aiConversations: [AIConversation, 'title turns createdAt updatedAt'],
     sessions: [RefreshToken, 'expiresAt -_id'],
 };

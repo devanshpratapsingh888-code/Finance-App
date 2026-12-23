@@ -2,14 +2,17 @@ import { useId, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Calendar, Tag, Wallet, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { getApiErrorMessage } from '../../services/api';
-import { formatTransactionAmount } from '../../utils/money';
+import { formatINR, formatTransactionAmount } from '../../utils/money';
 import Modal from '../Modal';
 
-export default function TransactionModal({ onClose, onEdit, onDelete, data }) {
+export default function TransactionModal({ onClose, onEdit, onDelete, onReviewSpending, data }) {
     const headingId = useId();
     const [confirming, setConfirming] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState('');
+    const [reviewing, setReviewing] = useState(false);
+    const [reviewError, setReviewError] = useState('');
+    const flag = data.unusualSpending;
     const isIncome = data.type === 'income';
     const DirectionIcon = isIncome ? ArrowDownLeft : ArrowUpRight;
     const amount = formatTransactionAmount(data.amountPaise, data.type);
@@ -53,10 +56,22 @@ export default function TransactionModal({ onClose, onEdit, onDelete, data }) {
         setConfirming(false);
     }
 
+    async function review(action) {
+        setReviewError('');
+        setReviewing(true);
+        try {
+            await onReviewSpending(action);
+        } catch (requestError) {
+            setReviewError(getApiErrorMessage(requestError, 'Could not save your unusual spending review.'));
+        } finally {
+            setReviewing(false);
+        }
+    }
+
     return (
-        <Modal labelledBy={headingId} onDismiss={confirming ? closeConfirmation : onClose} busy={deleting} className="max-w-sm">
+        <Modal labelledBy={headingId} onDismiss={confirming ? closeConfirmation : onClose} busy={deleting || reviewing} className="max-w-sm">
             <div className="relative bg-gray-50 px-4 py-6 text-center sm:px-6">
-                <button type="button" onClick={onClose} aria-label="Close transaction details" autoFocus disabled={deleting}
+                <button type="button" onClick={onClose} aria-label="Close transaction details" autoFocus disabled={deleting || reviewing}
                     className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-600 disabled:opacity-50">
                     <X className="h-5 w-5" />
                 </button>
@@ -93,6 +108,25 @@ export default function TransactionModal({ onClose, onEdit, onDelete, data }) {
                         </div>
                     )}
                 </dl>
+                {flag?.active && !flag.dismissedAt && onReviewSpending && (
+                    <section className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                        <h3 className="font-semibold">Unusual spending</h3>
+                        <p>This expense exceeded 2.5 times the category median of about {formatINR(flag.medianPaise)}, based on {flag.earlierExpenseCount} earlier expenses.</p>
+                        <div className="flex flex-wrap items-center gap-2" aria-label="Was this flag useful?" role="group">
+                            {['useful', 'not_useful'].map((action) => (
+                                <button key={action} type="button" onClick={() => review(action)} disabled={reviewing || deleting || confirming}
+                                    aria-pressed={flag.feedback === action}
+                                    className={cn('rounded-md border px-2 py-1 text-xs font-semibold disabled:opacity-50',
+                                        flag.feedback === action ? 'border-primary bg-primary/10' : 'border-amber-300 bg-white')}>
+                                    {action === 'useful' ? 'Useful' : 'Not useful'}
+                                </button>
+                            ))}
+                            <button type="button" onClick={() => review('dismiss')} disabled={reviewing || deleting || confirming}
+                                className="rounded-md px-2 py-1 text-xs font-semibold underline disabled:opacity-50">Dismiss flag</button>
+                        </div>
+                        {reviewError && <p role="alert" className="text-red-700">{reviewError}</p>}
+                    </section>
+                )}
                 <p className="break-all rounded-lg bg-gray-50 p-3 text-center text-xs text-gray-500">
                     Transaction ID: {data.id}
                 </p>
@@ -122,8 +156,8 @@ export default function TransactionModal({ onClose, onEdit, onDelete, data }) {
                         </button>
                         {(onEdit || onDelete) && (
                             <div className="flex flex-wrap justify-end gap-3">
-                                {onEdit && <button type="button" onClick={onEdit} className="rounded-lg px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10">Edit</button>}
-                                {onDelete && <button type="button" onClick={() => setConfirming(true)} className="rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Delete</button>}
+                                {onEdit && <button type="button" onClick={onEdit} disabled={reviewing} className="rounded-lg px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10 disabled:opacity-50">Edit</button>}
+                                {onDelete && <button type="button" onClick={() => setConfirming(true)} disabled={reviewing} className="rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">Delete</button>}
                             </div>
                         )}
                     </>

@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import Category from '../models/Category.js';
 import Transaction from '../models/Transaction.js';
 import { recordBudgetAlerts } from '../utils/budgetAlerts.js';
+import { recordUnusualSpending } from '../utils/unusualSpending.js';
 import { CsvError, csvRow } from '../utils/csv.js';
 import { getJwtSecret } from '../utils/session.js';
 import {
@@ -114,6 +115,7 @@ export async function importTransactionsCsv(req, res) {
         }
         const docs = await Transaction.insertMany(review.ready.map(({ fields }) => ({ ...fields, userId })), { session });
         await recordBudgetAlerts(userId, docs, session);
+        await recordUnusualSpending(userId, docs, session);
         return { status: 201, imported: docs.length, skipped: review.rows.length - docs.length };
     });
 

@@ -1,6 +1,6 @@
 import express, { Router } from 'express';
 import {
-    createTransaction, deleteTransaction, getTransaction, listTransactions, updateTransaction,
+    createTransaction, deleteTransaction, getTransaction, listTransactions, reviewUnusualSpending, updateTransaction,
 } from '../controllers/transactionController.js';
 import { exportTransactionsCsv, importTransactionsCsv, requireCsv } from '../controllers/transactionCsvController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
@@ -20,6 +20,7 @@ router.post('/import',
 router.get('/:id', getTransaction);
 router.post('/', createTransaction);
 router.put('/:id', updateTransaction);
+router.patch('/:id/unusual-spending', reviewUnusualSpending);
 router.delete('/:id', deleteTransaction);
 
 export default router;

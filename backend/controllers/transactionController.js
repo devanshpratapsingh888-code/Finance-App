@@ -3,6 +3,7 @@ import Category from '../models/Category.js';
 import Transaction from '../models/Transaction.js';
 import { parseTransactionBody, parseTransactionQuery, visibleCategoryScope } from '../utils/transactionInput.js';
 import { recordBudgetAlerts } from '../utils/budgetAlerts.js';
+import { recordUnusualSpending } from '../utils/unusualSpending.js';
 import { lockUserWrites } from '../utils/userAccount.js';
 
 const NOT_FOUND = { status: 404, message: 'Transaction not found' };
@@ -15,7 +16,8 @@ function visibleCategory(categoryId, userId) {
 
 function transactionResponse(transaction) {
     const { _id, userId, categoryId, title, amount, type, date, description, paymentMethod, createdAt, updatedAt } = transaction;
-    return { id: _id.toString(), userId, categoryId, title, amount, type, date, description, paymentMethod, createdAt, updatedAt };
+    return { id: _id.toString(), userId, categoryId, title, amount, type, date, description, paymentMethod, createdAt, updatedAt,
+        unusualSpending: transaction.unusualSpending ?? null };
 }
 
 function sendError(res, { status, message }) {
@@ -68,6 +70,7 @@ export async function createTransaction(req, res) {
 
         const [transaction] = await Transaction.create([{ ...input.fields, userId }], { session });
         await recordBudgetAlerts(userId, [transaction], session);
+        await recordUnusualSpending(userId, [transaction], session);
         return { transaction };
     });
     if (result.message) return sendError(res, result);
@@ -95,10 +98,30 @@ export async function updateTransaction(req, res) {
             session, runValidators: true, returnDocument: 'after',
         });
         await recordBudgetAlerts(owned.userId, [current, transaction], session);
+        if (current.amount !== transaction.amount || current.type !== transaction.type ||
+            !current.categoryId.equals(transaction.categoryId) || +current.date !== +transaction.date) {
+            await recordUnusualSpending(owned.userId, [transaction], session);
+        }
         return { transaction };
     });
     if (result.message) return sendError(res, result);
     res.json({ transaction: transactionResponse(result.transaction) });
+}
+
+export async function reviewUnusualSpending(req, res) {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) return sendError(res, NOT_FOUND);
+    const { action } = req.body ?? {};
+    if (Object.keys(req.body ?? {}).length !== 1 || !['dismiss', 'useful', 'not_useful'].includes(action)) {
+        return sendError(res, { status: 400, message: 'Choose dismiss, useful, or not_useful' });
+    }
+    const changes = action === 'dismiss'
+        ? { 'unusualSpending.dismissedAt': new Date() }
+        : { 'unusualSpending.feedback': action };
+    const transaction = await Transaction.findOneAndUpdate({
+        _id: req.params.id, userId: req.userId, 'unusualSpending.active': true,
+    }, { $set: changes }, { returnDocument: 'after', runValidators: true, timestamps: false });
+    if (!transaction) return sendError(res, { status: 404, message: 'Unusual spending flag not found' });
+    res.json({ transaction: transactionResponse(transaction) });
 }
 
 export async function deleteTransaction(req, res) {

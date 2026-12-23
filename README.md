@@ -12,6 +12,7 @@ When transactions are split across statements, spreadsheets, and notes, it takes
 
 - **Transactions and categories.** Record income and expenses, manage categories, and search, filter, and paginate the ledger. Export filtered transactions or preview a CSV import with validation errors and likely duplicates before saving.
 - **Budgets and notifications.** Set weekly, monthly, or yearly spending limits by category. FinTrack tracks spending in the current period and sends one in-app alert per threshold at 80%, 90%, and 100%.
+- **Unusual spending.** FinTrack flags an expense above 2.5 times its category median when at least five earlier expenses exist. Open the flagged transaction to mark it useful, mark it not useful, or dismiss it. Each flagged transaction creates at most one notification.
 - **Savings goals.** Set a target and optional deadline, add funds, and receive a notification when the target is reached. Goal contributions change savings without changing the transaction balance.
 - **Dashboard and analytics.** Review balances, cashflow, expenses by category, recent transactions, and savings progress. Monthly and yearly views support date filters.
 - **Spending forecast.** Estimate next calendar month’s total and per-category spending from the last three complete months. Analytics shows the recorded history, trend, and confidence for each estimate.
@@ -128,6 +129,7 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 | Assistant | `POST /ai/chat` accepts `question` and an optional `conversationId`. `GET /ai/conversations` lists chats. `GET` and `DELETE /ai/conversations/:id` open or delete one chat. |
 | Spending forecast | `GET /ai/predictions` returns the next calendar month’s forecast, total and per-category history, trend, and confidence. It requires sign-in and uses no language model. |
 | Notifications | `GET /notifications` and `/notifications/unread-count`. `PATCH /notifications/:id/read` and `/notifications/read-all`. `DELETE /notifications/:id`. |
+| Unusual spending | `PATCH /transactions/:id/unusual-spending` accepts an `action` of `useful`, `not_useful`, or `dismiss`. |
 | Account | `PUT /users/me` and `/users/me/password`. `GET /users/me/export`. `DELETE /users/me`. |
 
 ## Limitations
@@ -135,6 +137,7 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 - The live deployment uses Resend’s test sender. Signup and reset emails were verified with the Resend account inbox. Delivery to other recipients requires a verified sending domain. [Resend test sender limits](https://resend.com/docs/guides/neon-integration)
 - The free Render backend can spin down during inactivity, so an initial API request may take longer. [Render free instances](https://render.com/docs/free)
 - Entries are added manually or imported from a CSV. CSV imports support up to 1 MB and 1,000 data rows. Changing the profile currency label does not convert or reformat INR amounts.
+- Unusual spending checks new and imported expenses and reruns when an expense’s amount, date, type, or category changes. It uses transaction dates, with creation order to break ties. Existing expenses can establish the baseline. Feedback is stored with the flag.
 - The spending forecast requires at least one expense in each of the last three complete calendar months. The three monthly totals are weighted 3, 2, and 1 from newest to oldest. Missing category spending in a recorded month counts as zero. Trend compares the oldest and newest complete months. Confidence is high when the three-month range is at most 20% of the mean, medium through 50%, and low above 50%. These labels describe historical consistency.
 - AI summaries and Assistant explanations require opt-in in Settings. Analytics summaries send the month and combined income and expense totals to Cloudflare. Assistant sends only qualitative facts selected by FinTrack. Questions, chat history, transaction details, and account identifiers stay in FinTrack. Both features share five provider attempts per user per UTC day, including failed requests. [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Cloudflare data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
 - Assistant covers this month and last month, month-to-month spending comparisons, and combined savings goals. It reports when records are insufficient. Each account can save 30 chats of up to 30 questions each. Users can access and delete their saved chats after turning AI off.

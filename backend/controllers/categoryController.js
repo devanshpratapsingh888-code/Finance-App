@@ -143,6 +143,9 @@ export async function deleteCategory(req, res) {
                     await Category.updateOne({ _id: destination._id, userId }, { $inc: { __v: 1 } }, { session });
                 }
                 const change = { $set: { categoryId: destination._id } };
+                await Transaction.updateMany({ ...references, 'unusualSpending.active': true }, {
+                    $set: { 'unusualSpending.active': false },
+                }, { session });
                 await Transaction.updateMany(references, change, { session });
                 await Budget.updateMany(references, { $set: { categoryId: destination._id, alertsSent: [], alertPeriodStart: null } }, { session });
             }

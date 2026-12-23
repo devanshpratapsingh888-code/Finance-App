@@ -622,7 +622,7 @@ describe('paise, budget totals and alerts', () => {
         const [first] = await Promise.all([submit('First expense'), submit('Second expense')]);
 
         const alerts = () => agent.get('/api/notifications').expect(200);
-        const titles = ({ body }) => body.items.map(({ title }) => title).sort();
+        const titles = ({ body }) => body.items.filter(({ type }) => type === 'budget_threshold').map(({ title }) => title).sort();
         const title80 = 'Food budget reached 80%';
         const title90 = 'Food budget reached 90%';
         const title100 = 'Food budget reached 100%';
@@ -647,11 +647,93 @@ describe('paise, budget totals and alerts', () => {
     });
 });
 
+describe('unusual spending', () => {
+    const earlier = monthDay(0, 2);
+    const later = monthDay(0, 3);
+    const alerts = (agent) => agent.get('/api/notifications').expect(200);
+    const review = (agent, id, action) => agent.patch(`/api/transactions/${id}/unusual-spending`).send({ action });
+
+    it('requires five earlier expenses in the same category and checks the exact threshold', async () => {
+        const { agent } = await registerAgent(db.app, 'UnusualOwner');
+        const { agent: other } = await registerAgent(db.app, 'UnusualOther');
+
+        for (const amount of [100, 100, 100, 100]) await addTransaction(agent, { date: earlier, amount });
+        await addTransaction(agent, { date: earlier, categoryId: db.categories.transport, amount: 1 });
+        await addTransaction(agent, { date: earlier, categoryId: db.categories.salary, type: 'income', amount: 1 });
+        await addTransaction(other, { date: earlier, amount: 1 });
+        await addTransaction(agent, { date: monthDay(0, 4), amount: 1 });
+        const candidate = await addTransaction(agent, { date: later, amount: 1_000 });
+        expect(candidate.unusualSpending).toBeNull();
+        expect((await alerts(agent)).body.total).toBe(0);
+
+        await addTransaction(agent, { date: earlier, amount: 100 });
+        const update = (amount) => agent.put(`/api/transactions/${candidate.id}`).send({ amount }).expect(200);
+        expect((await update(250)).body.transaction.unusualSpending).toBeNull();
+
+        const { body } = await update(251);
+        expect(body.transaction.unusualSpending).toEqual({
+            active: true, medianPaise: 100, earlierExpenseCount: 5, dismissedAt: null, feedback: null,
+        });
+        const { body: { items } } = await alerts(agent);
+        expect(items).toHaveLength(1);
+        expect(items[0]).toMatchObject({ type: 'unusual_spending', title: 'Unusual spending', isRead: false });
+        expect((await alerts(other)).body.total).toBe(0);
+        await review(other, candidate.id, 'useful').expect(404);
+        await review(agent, candidate.id, { $ne: null }).expect(400);
+        await agent.patch(`/api/transactions/${candidate.id}/unusual-spending`).send({ action: 'useful', userId: 'another-user' }).expect(400);
+
+        expect((await review(agent, candidate.id, 'useful').expect(200)).body.transaction.unusualSpending.feedback).toBe('useful');
+        expect((await review(agent, candidate.id, 'not_useful').expect(200)).body.transaction.unusualSpending.feedback).toBe('not_useful');
+        const dismissed = (await review(agent, candidate.id, 'dismiss').expect(200)).body.transaction.unusualSpending;
+        expect(dismissed.dismissedAt).toEqual(expect.any(String));
+        await agent.delete(`/api/notifications/${items[0].id}`).expect(204);
+        expect((await update(10)).body.transaction.unusualSpending.active).toBe(false);
+        await Promise.all([update(500), update(510)]);
+        const read = await agent.get(`/api/transactions/${candidate.id}`).expect(200);
+        expect(read.body.transaction.unusualSpending).toMatchObject({
+            active: true, feedback: 'not_useful', dismissedAt: dismissed.dismissedAt,
+        });
+        expect((await alerts(agent)).body.total).toBe(0);
+        expect((await agent.get('/api/users/me/export').expect(200)).body.notifications
+            .filter((notification) => notification.type === 'unusual_spending')).toHaveLength(1);
+    });
+
+    it('compares against an exact even median and counts earlier entries on the same date', async () => {
+        const { agent } = await registerAgent(db.app, 'UnusualEven');
+        for (const amount of [10, 20, 101, 102, 103, 104]) await addTransaction(agent, { date: earlier, amount });
+        const candidate = await addTransaction(agent, { date: earlier, amount: 253 });
+        expect(candidate.unusualSpending).toBeNull();
+        const { body } = await agent.put(`/api/transactions/${candidate.id}`).send({ amount: 254 }).expect(200);
+        expect(body.transaction.unusualSpending).toMatchObject({ active: true, medianPaise: 102, earlierExpenseCount: 6 });
+        expect((await alerts(agent)).body.total).toBe(1);
+    });
+});
+
 describe('CSV import', () => {
     const header = 'date,type,category,title,amount_inr';
     const csv = (...rows) => [header, ...rows].join('\r\n') + '\r\n';
     const upload = (agent, data) => agent.post('/api/transactions/import').type('text/csv').send(data);
     const confirm = (agent, data, token) => upload(agent, data).query({ confirm: 'true' }).set('X-Import-Preview', token);
+
+    it('checks unusual spending only after confirmation and uses earlier expenses in the same import', async () => {
+        const { agent } = await registerAgent(db.app, 'UnusualCsv');
+        const data = csv(
+            `${monthDay(0, 10)},expense,Food,Large grocery run,300.00`,
+            ...Array.from({ length: 5 }, (_, index) => `${monthDay(0, index + 1)},expense,Food,Grocery run ${index + 1},100.00`),
+        );
+        const { body: preview } = await upload(agent, data).expect(200);
+        expect((await agent.get('/api/notifications').expect(200)).body.total).toBe(0);
+        await confirm(agent, data, preview.previewToken).expect(201, { imported: 6, skipped: 0 });
+        const { body: { items } } = await agent.get('/api/transactions').expect(200);
+        expect(items.filter((item) => item.unusualSpending?.active)).toEqual([
+            expect.objectContaining({
+                title: 'Large grocery run', unusualSpending: expect.objectContaining({ medianPaise: 10_000, earlierExpenseCount: 5 }),
+            }),
+        ]);
+        expect((await agent.get('/api/notifications').expect(200)).body.items).toEqual([
+            expect.objectContaining({ type: 'unusual_spending' }),
+        ]);
+    });
 
     it('previews valid, invalid and duplicate rows without saving, then imports paise once', async () => {
         const { agent } = await registerAgent(db.app, 'Import');

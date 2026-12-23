@@ -151,6 +151,12 @@ export default function Transactions() {
         toast.success('Transaction deleted');
     }
 
+    async function reviewUnusualSpending(action) {
+        const { data } = await api.patch('/transactions/' + selected.id + '/unusual-spending', { action });
+        setSelected(data.transaction);
+        reloadTransactions();
+    }
+
     return (
         <MainLayout title="Transactions">
             <div className="min-w-0 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
@@ -260,9 +266,16 @@ export default function Transactions() {
                                                         isIncome ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600')}>
                                                         <DirectionIcon aria-hidden="true" className="h-4 w-4" />
                                                     </span>
-                                                    <button type="button" className="min-w-0 break-words text-left font-semibold text-gray-900 hover:underline">
-                                                        {item.title}
-                                                    </button>
+                                                    <div className="min-w-0 space-y-1">
+                                                        <button type="button" className="block break-words text-left font-semibold text-gray-900 hover:underline">
+                                                            {item.title}
+                                                        </button>
+                                                        {item.unusualSpending?.active && !item.unusualSpending.dismissedAt && (
+                                                            <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                                                                Unusual spending
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4">{item.category}</td>
@@ -309,6 +322,7 @@ export default function Transactions() {
 
             {selected && (
                 <TransactionModal data={toRow(selected)} onClose={() => setSelected(null)} onDelete={deleteTransaction}
+                    onReviewSpending={reviewUnusualSpending}
                     onEdit={loadingCategories || categoryError ? undefined : () => {
                         setForm({ transaction: selected });
                         setSelected(null);

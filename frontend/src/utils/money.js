@@ -40,5 +40,6 @@ export function transactionToTableRow(transaction, categoryName) {
         type: transaction.type,
         description: transaction.description,
         paymentMethod: transaction.paymentMethod,
+        unusualSpending: transaction.unusualSpending,
     };
 }
