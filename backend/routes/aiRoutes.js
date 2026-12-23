@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import { chat, deleteConversation, getConversation, listConversations } from '../controllers/aiChatController.js';
+import { predictions } from '../controllers/predictionsController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import Transaction from '../models/Transaction.js';
 import User from '../models/User.js';
@@ -40,6 +41,7 @@ async function monthlySummary(req, res) {
 }
 
 router.use(requireAuth);
+router.get('/predictions', userLimit('spending-predictions', 60), predictions);
 router.post('/monthly-summary', userLimit('ai-monthly-summary', 20), monthlySummary);
 router.post('/chat', userLimit('ai-chat', 20), chat);
 router.get('/conversations', listConversations);

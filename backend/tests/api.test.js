@@ -541,6 +541,44 @@ describe('Cloudflare summaries and Assistant', () => {
     });
 });
 
+describe('spending predictions', () => {
+    const endpoint = '/api/ai/predictions';
+
+    it('requires authentication, uses the verified owner and excludes income and the current month', async () => {
+        await client(db.app).get(endpoint).expect(401);
+        const { agent, user } = await registerAgent(db.app, 'ForecastOwner');
+        const { agent: other, user: otherUser } = await registerAgent(db.app, 'ForecastOther');
+        expect(user.aiConsent).toBe(false);
+        await agent.put('/api/users/me').send({ timezone: 'UTC' }).expect(200);
+        for (const [offset, amount] of [[-3, 300_000], [-2, 600_000], [-1, 900_000], [0, 9_000_000], [-4, 5_000_000]]) {
+            await addTransaction(agent, { date: monthDay(offset), amount });
+        }
+        await addTransaction(agent, { date: monthDay(-1), categoryId: db.categories.salary, type: 'income', amount: 8_000_000 });
+        await addTransaction(other, { date: monthDay(-1), amount: 7_000_000 });
+
+        const { body } = await agent.get(endpoint).query({ userId: otherUser.id }).expect(200);
+        expect(body).toMatchObject({
+            status: 'ready', targetMonth: monthDay(1).slice(0, 7), forecastPaise: 700_000,
+            confidence: 'low', trend: { direction: 'up', changePaise: 600_000 },
+            categories: [{ name: 'Food', categoryId: db.categories.food, forecastPaise: 700_000 }],
+        });
+        expect(body.history).toEqual([
+            { month: monthDay(-3).slice(0, 7), paise: 300_000 },
+            { month: monthDay(-2).slice(0, 7), paise: 600_000 },
+            { month: monthDay(-1).slice(0, 7), paise: 900_000 },
+        ]);
+        const { body: visitor } = await other.get(endpoint).query({ userId: user.id }).expect(200);
+        expect(visitor).toMatchObject({
+            status: 'insufficient_history', forecastPaise: null, confidence: null, categories: [],
+            history: [
+                { month: monthDay(-3).slice(0, 7), paise: null },
+                { month: monthDay(-2).slice(0, 7), paise: null },
+                { month: monthDay(-1).slice(0, 7), paise: 7_000_000 },
+            ],
+        });
+    });
+});
+
 describe('paise, budget totals and alerts', () => {
     it('requires positive safe integer paise and matching category types', async () => {
         const { agent } = await registerAgent(db.app, 'Amounts');
