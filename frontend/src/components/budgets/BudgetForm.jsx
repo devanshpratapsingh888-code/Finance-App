@@ -20,9 +20,9 @@ function initialFields(budget) {
     return { categoryId: '', amount: '', period: 'monthly', startDate: today.slice(0, 7) + '-01', endDate: today.slice(0, 4) + '-12-31' };
 }
 
-export default function BudgetForm({ budget, categories, onSave, onClose }) {
+export default function BudgetForm({ budget, suggestion, categories, onSave, onClose }) {
     const headingId = useId();
-    const [fields, setFields] = useState(() => initialFields(budget));
+    const [fields, setFields] = useState(() => initialFields(budget ?? suggestion));
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
@@ -58,7 +58,9 @@ export default function BudgetForm({ budget, categories, onSave, onClose }) {
     return (
         <Modal labelledBy={headingId} onDismiss={onClose} busy={saving} className="max-w-lg p-4 sm:p-6">
             <div className="mb-5 flex items-center justify-between gap-2">
-                <h2 id={headingId} className="text-xl font-bold text-gray-900">{budget ? 'Edit budget' : 'Add budget'}</h2>
+                <h2 id={headingId} className="text-xl font-bold text-gray-900">
+                    {budget ? 'Edit budget' : suggestion ? 'Edit suggested budget' : 'Add budget'}
+                </h2>
                 <button type="button" aria-label="Close budget form" onClick={onClose} disabled={saving}
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-gray-100 disabled:opacity-50">
                     <X aria-hidden="true" className="h-5 w-5" />

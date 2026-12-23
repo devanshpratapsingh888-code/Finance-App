@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import AIConversation from '../models/AIConversation.js';
 import Budget from '../models/Budget.js';
+import BudgetSuggestionDismissal from '../models/BudgetSuggestionDismissal.js';
 import Category from '../models/Category.js';
 import Goal from '../models/Goal.js';
 import Notification from '../models/Notification.js';
@@ -19,6 +20,7 @@ const relatedRecords = {
     categories: [Category, 'name type icon color isDefault createdAt updatedAt'],
     transactions: [Transaction, 'categoryId title amount type date description paymentMethod unusualSpending createdAt updatedAt'],
     budgets: [Budget, 'categoryId amount period startDate endDate alertsSent createdAt updatedAt'],
+    budgetSuggestionDismissals: [BudgetSuggestionDismissal, 'categoryId month expiresAt createdAt'],
     goals: [Goal, 'title targetAmount currentAmount deadline status color createdAt updatedAt'],
     notifications: [Notification, 'title message type isRead deletedAt createdAt budgetId budgetPeriod calendarStart threshold transactionId'],
     aiConversations: [AIConversation, 'title turns createdAt updatedAt'],

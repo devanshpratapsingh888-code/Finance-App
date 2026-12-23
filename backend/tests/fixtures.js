@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
 import { createApp } from '../app.js';
 import AIConversation from '../models/AIConversation.js';
 import Budget from '../models/Budget.js';
+import BudgetSuggestionDismissal from '../models/BudgetSuggestionDismissal.js';
 import Category from '../models/Category.js';
 import Goal from '../models/Goal.js';
 import Notification from '../models/Notification.js';
@@ -15,7 +16,7 @@ import RefreshToken from '../models/RefreshToken.js';
 import Transaction from '../models/Transaction.js';
 import User from '../models/User.js';
 
-const models = [AIConversation, Budget, Category, Goal, Notification, PendingRegistration, RateLimitBucket, RefreshToken, Transaction, User];
+const models = [AIConversation, Budget, BudgetSuggestionDismissal, Category, Goal, Notification, PendingRegistration, RateLimitBucket, RefreshToken, Transaction, User];
 export const clientOrigin = 'http://127.0.0.1:5173';
 export const password = randomBytes(18).toString('base64url');
 

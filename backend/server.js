@@ -7,6 +7,7 @@ import RefreshToken from './models/RefreshToken.js';
 import Category from './models/Category.js';
 import Transaction from './models/Transaction.js';
 import Budget from './models/Budget.js';
+import BudgetSuggestionDismissal from './models/BudgetSuggestionDismissal.js';
 import Goal from './models/Goal.js';
 import Notification from './models/Notification.js';
 import PendingRegistration from './models/PendingRegistration.js';
@@ -54,7 +55,7 @@ try {
     await mongoose.connect(mongoUri);
     await Promise.all([
         User.init(), RefreshToken.init(), Category.init(), Transaction.init(), Budget.init(), Goal.init(), Notification.init(),
-        PendingRegistration.init(), RateLimitBucket.init(), AIConversation.init(),
+        PendingRegistration.init(), RateLimitBucket.init(), AIConversation.init(), BudgetSuggestionDismissal.init(),
     ]);
 } catch {
     console.error('MongoDB connection or model initialization failed.');

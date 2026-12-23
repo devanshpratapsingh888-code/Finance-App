@@ -5,6 +5,7 @@ import MainLayout from '../layout/MainLayout';
 import Modal from '../components/Modal';
 import { ReportState } from '../components/dashboard/ReportPanel';
 import BudgetForm from '../components/budgets/BudgetForm';
+import BudgetSuggestions from '../components/budgets/BudgetSuggestions';
 import { useReport } from '../hooks/useReport';
 import { cn } from '../lib/utils';
 import api, { getApiErrorMessage } from '../services/api';
@@ -108,6 +109,7 @@ function DeleteBudgetDialog({ budget, onDelete, onClose }) {
 
 export default function Budgets() {
     const report = useReport('/budgets');
+    const suggestions = useReport('/budgets/suggestions');
     const categoryReport = useReport('/categories');
     const [form, setForm] = useState(null);
     const [deleting, setDeleting] = useState(null);
@@ -120,6 +122,19 @@ export default function Budgets() {
         toast.success(form.budget ? 'Budget updated' : 'Budget added');
         setForm(null);
         report.retry();
+        suggestions.retry();
+    }
+
+    async function acceptSuggestion(fields) {
+        await api.post('/budgets', fields);
+        toast.success('Budget added');
+        report.retry();
+        suggestions.retry();
+    }
+
+    async function dismissSuggestion(categoryId, month) {
+        await api.post('/budgets/suggestions/' + categoryId + '/dismiss', { month });
+        suggestions.retry();
     }
 
     async function deleteBudget() {
@@ -127,6 +142,7 @@ export default function Budgets() {
         toast.success('Budget deleted');
         setDeleting(null);
         report.retry();
+        suggestions.retry();
     }
 
     return (
@@ -143,6 +159,8 @@ export default function Budgets() {
                 {!categoryReport.loading && !categoryReport.error && !categories.length && (
                     <p role="status" className="text-sm text-gray-500">An expense category is needed to add a budget.</p>
                 )}
+                <BudgetSuggestions report={suggestions} canEdit={Boolean(categories.length)} onAccept={acceptSuggestion}
+                    onEdit={(suggestion) => setForm({ suggestion })} onDismiss={dismissSuggestion} />
                 <ReportState report={report} loadingText="Loading budgets...">
                     {budgets.length ? (
                         <div className="grid gap-5 xl:grid-cols-2">
@@ -153,7 +171,8 @@ export default function Budgets() {
                 </ReportState>
             </div>
 
-            {form && <BudgetForm budget={form.budget} categories={categories} onClose={() => setForm(null)} onSave={saveBudget} />}
+            {form && <BudgetForm budget={form.budget} suggestion={form.suggestion} categories={categories}
+                onClose={() => setForm(null)} onSave={saveBudget} />}
             {deleting && <DeleteBudgetDialog budget={deleting} onClose={() => setDeleting(null)} onDelete={deleteBudget} />}
         </MainLayout>
     );

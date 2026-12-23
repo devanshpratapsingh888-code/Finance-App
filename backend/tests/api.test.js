@@ -579,6 +579,97 @@ describe('spending predictions', () => {
     });
 });
 
+describe('budget suggestions', () => {
+    const endpoint = '/api/budgets/suggestions';
+    const getSuggestions = (agent) => agent.get(endpoint).expect(200);
+    const dismiss = (agent, categoryId, body) => agent.post(`${endpoint}/${categoryId}/dismiss`).send(body);
+    const month = monthDay(1).slice(0, 7);
+
+    async function seedHistory(agent) {
+        await agent.put('/api/users/me').send({ timezone: 'UTC' }).expect(200);
+        for (const offset of [-3, -2, -1]) {
+            const date = monthDay(offset);
+            await addTransaction(agent, { date, amount: 600_000 });
+            await addTransaction(agent, { date, categoryId: db.categories.transport, amount: 400_000 });
+            await addTransaction(agent, { date, categoryId: db.categories.salary, type: 'income', amount: 1_000_000 });
+        }
+    }
+
+    it('uses complete owned history and active goal funding without saving a budget', async () => {
+        await client(db.app).get(endpoint).expect(401);
+        const { agent } = await registerAgent(db.app, 'SuggestionsOwner');
+        const { agent: other, user: otherUser } = await registerAgent(db.app, 'SuggestionsVisitor');
+        expect((await getSuggestions(agent)).body.status).toBe('insufficient_history');
+        await seedHistory(agent);
+        await addTransaction(agent, { date, amount: 9_000_000 });
+        await addTransaction(agent, { date: monthDay(-4), amount: 9_000_000 });
+        await addTransaction(other, { date: monthDay(-1), amount: 9_000_000 });
+        await other.post('/api/goals').send({ title: 'Other goal', targetAmount: 24_000_000 }).expect(201);
+        const { body: { goal: dated } } = await agent.post('/api/goals')
+            .send({ title: 'Dated goal', targetAmount: 500_000, deadline: monthDay(2) }).expect(201);
+        await agent.post(`/api/goals/${dated.id}/add-funds`).send({ amount: 100_000 }).expect(200);
+        await agent.post('/api/goals').send({ title: 'No deadline', targetAmount: 1_200_000 }).expect(201);
+        const { body: { goal: completed } } = await agent.post('/api/goals')
+            .send({ title: 'Already saved', targetAmount: 200_000, deadline: monthDay(1) }).expect(201);
+        await agent.post(`/api/goals/${completed.id}/add-funds`).send({ amount: 200_000 }).expect(200);
+
+        const { body } = await agent.get(endpoint).query({ userId: otherUser.id }).expect(200);
+        expect(body).toMatchObject({
+            status: 'ready', month, startDate: monthDay(1), endDate: monthDay(2, 0),
+            historyMonths: [-3, -2, -1].map(offset => monthDay(offset).slice(0, 7)),
+            averageIncomePaise: 1_000_000, monthlyGoalReservePaise: 300_000, availablePaise: 700_000,
+            goalCount: 2, undatedGoalCount: 1,
+            suggestions: [
+                { categoryId: db.categories.food, categoryName: 'Food', amount: 420_000, averageSpendingPaise: 600_000, reducedForIncome: true },
+                { categoryId: db.categories.transport, categoryName: 'Transport', amount: 280_000, averageSpendingPaise: 400_000, reducedForIncome: true },
+            ],
+        });
+        expect((await agent.get('/api/budgets').expect(200)).body.budgets).toHaveLength(0);
+
+        await addBudget(agent, { categoryId: db.categories.transport, startDate: body.startDate, endDate: body.endDate, period: 'weekly' });
+        expect((await getSuggestions(agent)).body.suggestions.map(item => item.categoryId)).toEqual([db.categories.food]);
+        const accepted = budgetInput({
+            categoryId: db.categories.food, amount: body.suggestions[0].amount,
+            startDate: body.startDate, endDate: body.endDate,
+        });
+        expect((await agent.post('/api/budgets').send(accepted).expect(201)).body.budget.amount).toBe(420_000);
+        await agent.post('/api/budgets').send(accepted).expect(409);
+        expect((await getSuggestions(agent)).body.suggestions).toEqual([]);
+        expect((await agent.get('/api/budgets').expect(200)).body.budgets).toHaveLength(2);
+    });
+
+    it('keeps dismissals private and idempotent without changing budgets or unrelated suggestions', async () => {
+        const { agent } = await registerAgent(db.app, 'SuggestionsDismiss');
+        const { agent: other } = await registerAgent(db.app, 'SuggestionsDismissOther');
+        await seedHistory(agent);
+        await seedHistory(other);
+        const categoryId = db.categories.food;
+        await dismiss(client(db.app), categoryId, { month }).expect(401);
+        await dismiss(agent, categoryId, { month, userId: 'other' }).expect(400);
+        await dismiss(agent, categoryId, { month: monthDay(0).slice(0, 7) }).expect(409);
+        await dismiss(agent, db.categories.salary, { month }).expect(404);
+
+        const before = (await getSuggestions(agent)).body.suggestions;
+        await dismiss(agent, categoryId, { month }).expect(204);
+        await dismiss(agent, categoryId, { month }).expect(204);
+        expect((await getSuggestions(agent)).body.suggestions).toEqual([before[1]]);
+        expect((await getSuggestions(other)).body.suggestions).toEqual(before);
+        expect((await agent.get('/api/budgets').expect(200)).body.budgets).toHaveLength(0);
+    });
+
+    it('requires recorded income and stops suggesting limits when goals use all of it', async () => {
+        const { agent } = await registerAgent(db.app, 'SuggestionsNoIncome');
+        await agent.put('/api/users/me').send({ timezone: 'UTC' }).expect(200);
+        for (const offset of [-3, -2, -1]) await addTransaction(agent, { date: monthDay(offset) });
+        expect((await getSuggestions(agent)).body).toMatchObject({ status: 'insufficient_income', suggestions: [] });
+        await addTransaction(agent, { date: monthDay(-1), type: 'income', categoryId: db.categories.salary, amount: 300_000 });
+        await agent.post('/api/goals').send({ title: 'Overdue goal', deadline: monthDay(-1), targetAmount: 100_000 }).expect(201);
+        expect((await getSuggestions(agent)).body).toMatchObject({
+            status: 'no_available_income', averageIncomePaise: 100_000, monthlyGoalReservePaise: 100_000, availablePaise: 0, suggestions: [],
+        });
+    });
+});
+
 describe('paise, budget totals and alerts', () => {
     it('requires positive safe integer paise and matching category types', async () => {
         const { agent } = await registerAgent(db.app, 'Amounts');
