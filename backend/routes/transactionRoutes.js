@@ -8,6 +8,7 @@ import { CSV_MAX_BYTES } from '../utils/csv.js';
 import { concurrentLimit, userLimit } from '../utils/rateLimits.js';
 
 const router = Router();
+const limitTransactionWrites = userLimit('transaction-writes', 60);
 
 router.use(requireAuth);
 router.get('/', listTransactions);
@@ -18,8 +19,8 @@ router.post('/import',
     express.raw({ type: 'text/csv', limit: CSV_MAX_BYTES, inflate: false }),
     importTransactionsCsv);
 router.get('/:id', getTransaction);
-router.post('/', createTransaction);
-router.put('/:id', updateTransaction);
+router.post('/', limitTransactionWrites, createTransaction);
+router.put('/:id', limitTransactionWrites, updateTransaction);
 router.patch('/:id/unusual-spending', reviewUnusualSpending);
 router.delete('/:id', deleteTransaction);
 

@@ -128,6 +128,7 @@ export default function Transactions() {
             link.click();
             link.remove();
             window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            toast.success('CSV downloaded. For spreadsheet use, import text columns as Text.', { duration: 6000 });
         } catch (requestError) {
             toast.error(getApiErrorMessage(requestError, 'Could not export transactions.'));
         } finally {

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Download } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CategorySettings from '../components/CategorySettings';
 import MainLayout from '../layout/MainLayout';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
@@ -257,6 +258,7 @@ export default function Settings() {
         <MainLayout title="Settings">
             <div className="mx-auto max-w-3xl space-y-5">
                 <ProfileSettings user={currentUser} onUpdate={updateCurrentUser} />
+                <CategorySettings />
                 <PasswordSettings endSession={endSession} />
                 <DataExport />
                 <AccountDeletion endSession={endSession} />

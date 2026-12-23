@@ -78,8 +78,8 @@ export default function TransactionForm({ transaction, categories, onSave, onClo
         }
 
         try {
-            const date = transaction && fields.date === initialDate ? transaction.date : fields.date;
-            await onSave({ ...fields, date });
+            const { date, ...details } = fields;
+            await onSave(transaction && date === initialDate ? details : { ...details, date });
         } catch (error) {
             setError('root', { message: getApiErrorMessage(error, 'Could not save the transaction. Please try again.') });
         }

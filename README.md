@@ -2,7 +2,7 @@
 
 FinTrack is a MERN personal finance manager for tracking income, expenses, budgets, and savings goals in INR.
 
-[Live app](https://finance-app-iota-orpin.vercel.app) · [API health](https://finance-app-iota-orpin.vercel.app/api/health)
+[Live app](https://finance-app-iota-orpin.vercel.app) · [API health](https://finance-app-iota-orpin.vercel.app/api/health) · [Source on GitHub](https://github.com/devanshpratapsingh888-code/Finance-App/tree/fintrack)
 
 ## Problem
 
@@ -10,17 +10,28 @@ When transactions are split across statements, spreadsheets, and notes, it takes
 
 ## Features
 
-- **Transactions and categories.** Record income and expenses, manage categories, and search, filter, and paginate the ledger. Export filtered transactions or preview a CSV import with validation errors and likely duplicates before saving.
-- **Budgets and notifications.** Set weekly, monthly, or yearly spending limits by category. FinTrack tracks spending in the current period and sends one in-app alert per threshold at 80%, 90%, and 100%.
-- **Budget suggestions.** Review suggested category limits for next month based on recent spending, recorded income, and active goals. Accept to create a budget, edit before saving, or dismiss for that month.
-- **Unusual spending.** FinTrack flags an expense above 2.5 times its category median when at least five earlier expenses exist. Open the flagged transaction to mark it useful, mark it not useful, or dismiss it. Each flagged transaction creates at most one notification.
-- **Recurring expenses.** Review repeat expenses detected from your history and confirm the ones you want to track. FinTrack sends an in-app reminder before each due date. You can stop reminders whenever needed.
-- **Automatic monthly summaries.** Opt in from Settings to save one summary per completed month in Analytics. FinTrack calculates income, expenses, and net cash flow from the ledger and can ask Cloudflare to explain those totals.
-- **Savings goals.** Set a target and optional deadline, add funds, and receive a notification when the target is reached. Goal contributions change savings without changing the transaction balance.
-- **Dashboard and analytics.** Review balances, cashflow, expenses by category, recent transactions, and savings progress. Monthly and yearly views support date filters.
-- **Spending forecast.** Estimate next calendar month’s total and per-category spending from the last three complete months. Analytics shows the recorded history, trend, and confidence for each estimate.
-- **Assistant.** Ask about recorded monthly income, spending, payment methods, or savings goals. Review, start, and delete private chats. FinTrack calculates the amounts it displays in INR.
-- **Account controls.** Verify a mailbox at signup, reset a password by email, and sign out of a revocable session. Manage profile preferences, change your password, download account data as JSON, or delete the account and its records.
+### V1 · Personal finance
+
+| Feature | Status and evidence |
+| --- | --- |
+| Accounts and settings | **Done in code.** Verified-email signup, rotating sessions, password recovery, profile updates, password changes, JSON export, and password-confirmed account deletion. Hosted signup and recovery are available to the Resend account inbox with the current sender setup. [Auth routes](backend/routes/authRoutes.js) · [Settings](frontend/src/pages/Settings.jsx) |
+| Categories | **Done.** 15 seeded defaults and private custom categories. In Settings, add or edit a category, or move its transactions and budgets to another category of the same type before deleting it. [Seed](backend/seed.js) · [Category settings](frontend/src/components/CategorySettings.jsx) |
+| Transactions and CSV | **Done.** Add, edit, delete, search, filter, paginate, export filtered transactions, and preview CSV imports before saving. [Transactions](frontend/src/pages/Transactions.jsx) · [CSV controller](backend/controllers/transactionCsvController.js) · [Sample CSV](frontend/public/transactions-import-sample.csv) |
+| Dashboard and analytics | **Done.** Balance, income, expenses, savings, recent transactions, monthly and yearly cashflow, and category spending. Reports group by UTC. New or changed transaction dates are stored at midnight on their UTC calendar day. [Dashboard](frontend/src/pages/Dashboard.jsx) · [Analytics controller](backend/controllers/analyticsController.js) |
+| Budgets, goals, and notifications | **Done.** Weekly, monthly, and yearly budgets, savings goals with separate contributions, and in-app alerts for budget thresholds and completed goals. [Budgets](frontend/src/pages/Budgets.jsx) · [Goals](frontend/src/pages/Savings.jsx) · [Notifications](frontend/src/pages/Inbox.jsx) |
+| Landing page and mobile layout | **Done.** Public landing, guarded routes, a mobile slide-in menu, scrollable transaction tables, and viewport-sized dialogs. A local Chromium smoke test checked all 13 routes at 360 px. [Routes](frontend/src/App.jsx) · [Sidebar](frontend/src/layout/Sidebar.jsx) · [Dialog](frontend/src/components/Modal.jsx) |
+
+### V2 · Spending insights
+
+| Feature | Status and evidence |
+| --- | --- |
+| Assistant and on-demand summaries | **Done.** Opt-in explanations, private chat history, new chat and delete, and comparisons of recorded spending by payment method. FinTrack calculates figures and handles insufficient data locally. [Assistant](frontend/src/pages/Assistant.jsx) · [AI routes](backend/routes/aiRoutes.js) |
+| Spending forecast | **Done.** Next-month estimates overall and by category, with historical amounts, trend, and a confidence label. [Forecast calculation](backend/utils/spendingForecast.js) · [Forecast tests](backend/tests/spendingForecast.test.js) |
+| Unusual spending | **Done.** Flags expenses above 2.5 times the category median after at least five earlier same-category expenses. Review, dismiss, or mark a flag useful or not useful. [Detection](backend/utils/unusualSpending.js) · [Transactions](frontend/src/pages/Transactions.jsx) |
+| Budget suggestions | **Done.** Next-month category budgets suggested from recent spending, income, and savings goals. Accept, edit, or dismiss from the Budgets page. [Calculation](backend/utils/budgetSuggestions.js) · [Budget suggestions](frontend/src/components/budgets/BudgetSuggestions.jsx) |
+| Recurring expenses | **Done.** Review repeat expenses, confirm a schedule, and receive one reminder per due date. Users record payments manually. [Recurring panel](frontend/src/components/dashboard/RecurringExpenses.jsx) · [Reminder tests](backend/tests/recurring.test.js) |
+| Automatic monthly summaries | **Done.** A separate opt-in saves one summary per user per completed month. The scheduled job can safely be rerun for the same month. [Scheduler workflow](.github/workflows/fintrack-jobs.yml) · [Scheduler tests](backend/tests/monthlySummaries.test.js) |
+| Receipt image upload and OCR | **Removed by request.** CSV is the supported upload format. The transaction detail can download a text receipt. [Receipt upload revert](https://github.com/devanshpratapsingh888-code/Finance-App/commit/38ba30e) · [Transaction detail](frontend/src/components/dashboard/TransactionModal.jsx) |
 
 ## Stack
 
@@ -29,7 +40,8 @@ When transactions are split across statements, spreadsheets, and notes, it takes
 | Frontend | React 19, Vite, React Router, Tailwind CSS 3, Recharts, Axios |
 | Forms | React Hook Form and Zod |
 | Backend | Node.js ES modules, Express, Mongoose, MongoDB |
-| Email and hosting | Resend, Render, Vercel, MongoDB Atlas |
+| Email, AI, and hosting | Resend, Cloudflare Workers AI, Render, Vercel, MongoDB Atlas |
+| Scheduler | GitHub Actions |
 | Tests | Vitest, Supertest, and a disposable MongoDB replica set |
 
 ## Architecture
@@ -40,11 +52,15 @@ flowchart LR
     edge --> api["Express API · Render in production"]
     api -->|"Mongoose"| db[("MongoDB replica set · Atlas in production")]
     api -->|"Account verification and recovery"| email["Resend"]
+    api -->|"Opt-in explanations"| ai["Cloudflare Workers AI"]
+    actions["GitHub Actions"] -->|"Hourly authenticated job"| api
 ```
 
 - [`frontend/`](frontend/) renders the app and sends same-origin API requests. [`vercel.json`](frontend/vercel.json) forwards `/api/*` to Render and serves `index.html` for client-side routes. In development, Vite proxies API requests to port 5000.
 - [`backend/`](backend/) uses route handlers, controllers, and Mongoose models. Protected routes derive the owner from a verified session and scope user data to that owner. Access and rotating refresh tokens use HttpOnly cookies, with Secure enabled in production.
+- The API checks the configured origin on browser writes, uses database-backed rate limits on authentication and transaction writes, and keeps provider credentials on the backend. CSV confirmation is bound to the user, the file and the preview result. Vercel serves a Content Security Policy restricting where the frontend can load scripts and connect. [API middleware](backend/app.js) · [Rate limits](backend/utils/rateLimits.js) · [CSV confirmation](backend/controllers/transactionCsvController.js) · [Vercel headers](frontend/vercel.json)
 - Money is stored as integer paise. MongoDB aggregations calculate cashflow and budget spending from transaction records. MongoDB transactions also coordinate writes such as CSV import, alert creation, and account deletion.
+- Weekly budgets follow Monday-start UTC weeks. Monthly and yearly budgets follow UTC calendar boundaries. The start and end dates bound those windows. Alerts are keyed by budget, window and threshold, so the next window can generate a fresh set without clearing old notifications.
 
 ## Screenshots
 
@@ -91,9 +107,13 @@ Open [http://localhost:5173](http://localhost:5173) and verify that [`/api/healt
 npm --prefix backend test -- --reporter=verbose
 npm --prefix frontend run lint
 npm --prefix frontend run build
+npm --prefix backend audit
+npm --prefix frontend audit
 ```
 
-The backend suite starts its own loopback replica set and stubs email delivery. Its first run downloads a MongoDB binary. It requires no Atlas credentials or running app.
+The backend suite starts its own loopback replica set and stubs email delivery and AI requests. Its first run downloads a MongoDB binary. It runs without Atlas credentials or a running app. The latest local check passed 52 backend tests, lint and the frontend build. Both npm audits reported zero advisories. The build still emits annotation warnings from Zod.
+
+For a browser smoke test, sign in with a test account and view the app at 360px. Check the slide-in menu, table scrolling and dialogs. Create an income of ₹1,000 and an expense of ₹250, then reload and confirm the balance is ₹750. Preview the sample CSV, check the row errors and duplicate warning, and verify the ledger stays unchanged until confirmation.
 
 ## Environment variables
 
@@ -129,12 +149,12 @@ Invoke-RestMethod -Method Post -Uri 'http://localhost:5000/api/internal/jobs/run
 
 ## API overview
 
-All routes are under `/api`. Account and finance endpoints require a valid session, except for the public authentication flows and health check. State-changing requests must come from the configured frontend origin.
+All routes are under `/api`. Protected account and finance routes require a valid session. Browser writes must come from the configured frontend origin. The scheduler uses its own bearer credential. The repo includes [auth](backend/FinTrack-Auth.postman_collection.json) and [transaction](backend/FinTrack-Transactions.postman_collection.json) Postman collections.
 
 | Area | Representative endpoints |
 | --- | --- |
 | Health | `GET /health` |
-| Auth | `POST /auth/register`, `/auth/verify-email`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`. `GET /auth/me` returns the current user. |
+| Auth | `POST /auth/register` starts email verification and returns `202`. `POST /auth/verify-email` creates the account and returns `201`. There are also `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password` and `GET /auth/me`. |
 | Categories | `GET` and `POST /categories`. `PUT` and `DELETE /categories/:id`. |
 | Transactions | `GET` and `POST /transactions`. `GET`, `PUT`, and `DELETE /transactions/:id`. |
 | CSV | `GET /transactions/export`. `POST /transactions/import` previews a `text/csv` body. Resubmit the same file with `?confirm=true` and the preview token in `X-Import-Preview` to save. |
@@ -154,9 +174,10 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 
 ## Limitations
 
-- The live deployment uses Resend’s test sender. Signup and reset emails were verified with the Resend account inbox. Delivery to other recipients requires a verified sending domain. [Resend test sender limits](https://resend.com/docs/guides/neon-integration)
+- The live deployment was tested with Resend’s test sender and the Resend account inbox. Delivery to other recipients requires a verified sending domain. [Resend test sender limits](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
 - The free Render backend can spin down during inactivity, so an initial API request may take longer. [Render free instances](https://render.com/docs/free)
-- Entries are added manually or imported from a CSV. CSV imports support up to 1 MB and 1,000 data rows. Changing the profile currency label does not convert or reformat INR amounts.
+- Entries are added manually or imported from a CSV. Imports support UTF-8 CSV up to 1 MB and 1,000 data rows. Export quotes fields and prefixes formula-like cells with an apostrophe. In spreadsheet apps, use the import dialog and set text columns to Text. Spreadsheet apps can remove escaping when saving and reopening a CSV. Changing the profile currency label leaves amounts in INR. [OWASP guidance on CSV formula handling](https://community.owasp.org/attacks/CSV_Injection)
+- Startup reads legacy browser storage to remove demo session markers and old saved password fields. Current login state and finance data come from the API. [Frontend entry point](frontend/src/main.jsx)
 - Budget suggestions use the mean of the last three complete months. Each month needs recorded expenses, and the period needs recorded income. The calculation sets aside the remaining savings goal amount over the months through its deadline, or 12 months for an undated goal. An overdue goal contributes its full remaining amount to the set-aside. If spending exceeds income after goals, category suggestions are scaled proportionally. Categories with overlapping budgets are skipped, and FinTrack creates a budget only when the user accepts or saves an edited suggestion.
 - Unusual spending checks new and imported expenses and reruns when an expense’s amount, date, type, or category changes. It uses transaction dates, with creation order to break ties. Existing expenses can establish the baseline. Feedback is stored with the flag.
 - Recurring expense detection checks up to 5,000 expenses from the last four years. It requires three expenses in the same category with matching normalized titles, amounts within 10%, and roughly weekly, monthly, or yearly gaps. Confirmed schedules only create notifications. The external scheduler checks for reminders during the 24 hours before each UTC due date. A missed window is skipped.

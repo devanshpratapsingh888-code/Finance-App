@@ -671,6 +671,24 @@ describe('budget suggestions', () => {
 });
 
 describe('paise, budget totals and alerts', () => {
+    it('stores transaction timestamps at midnight on their UTC calendar date', async () => {
+        const { agent } = await registerAgent(db.app, 'MidnightUtc');
+        const transaction = await addTransaction(agent, { date: '2026-01-02T00:15:00+05:30' });
+        expect(transaction.date).toBe('2026-01-01T00:00:00.000Z');
+        const updated = await agent.put(`/api/transactions/${transaction.id}`).send({ date: '2026-01-02T23:00:00-04:00' }).expect(200);
+        expect(updated.body.transaction.date).toBe('2026-01-03T00:00:00.000Z');
+    });
+
+    it('shares a write limit across transaction creates and edits while preserving reads', async () => {
+        const { agent, user } = await registerAgent(db.app, 'TransactionWriteLimit');
+        const transaction = await addTransaction(agent);
+        const digest = createHash('sha256').update(user.id).digest('hex');
+        await RateLimitBucket.updateOne({ _id: `transaction-writes:${digest}` }, { $set: { hits: 59 } });
+        await agent.put(`/api/transactions/${transaction.id}`).send({ title: 'Allowed edit' }).expect(200);
+        await agent.post('/api/transactions').send(expense()).expect(429);
+        await agent.get(`/api/transactions/${transaction.id}`).expect(200);
+    });
+
     it('requires positive safe integer paise and matching category types', async () => {
         const { agent } = await registerAgent(db.app, 'Amounts');
         const transaction = await addTransaction(agent, { amount: 1 });
@@ -806,24 +824,37 @@ describe('CSV import', () => {
     const upload = (agent, data) => agent.post('/api/transactions/import').type('text/csv').send(data);
     const confirm = (agent, data, token) => upload(agent, data).query({ confirm: 'true' }).set('X-Import-Preview', token);
 
-    it('checks unusual spending only after confirmation and uses earlier expenses in the same import', async () => {
+    it('quotes export text and preserves the apostrophe on formula-like values', async () => {
+        const { agent } = await registerAgent(db.app, 'CsvEscaping');
+        await addTransaction(agent, { title: '=12+3', description: 'Label, "quoted"\n＠label', paymentMethod: '＋label' });
+        const { text } = await agent.get('/api/transactions/export').expect(200);
+        expect(text).toContain('"\'=12+3","250.00","Label, ""quoted""\n＠label","\'＋label"');
+    });
+
+    it('checks unusual spending after confirmation with an independent median for each imported category', async () => {
         const { agent } = await registerAgent(db.app, 'UnusualCsv');
         const data = csv(
             `${monthDay(0, 10)},expense,Food,Large grocery run,300.00`,
             ...Array.from({ length: 5 }, (_, index) => `${monthDay(0, index + 1)},expense,Food,Grocery run ${index + 1},100.00`),
+            `${monthDay(0, 10)},expense,Transport,Large fare,160.00`,
+            ...[10, 20, 50, 70, 80, 90].map((price, index) => `${monthDay(0, index + 1)},expense,Transport,Fare ${index + 1},${price}.00`),
         );
         const { body: preview } = await upload(agent, data).expect(200);
         expect((await agent.get('/api/notifications').expect(200)).body.total).toBe(0);
-        await confirm(agent, data, preview.previewToken).expect(201, { imported: 6, skipped: 0 });
+        await confirm(agent, data, preview.previewToken).expect(201, { imported: 13, skipped: 0 });
         const { body: { items } } = await agent.get('/api/transactions').expect(200);
-        expect(items.filter((item) => item.unusualSpending?.active)).toEqual([
+        const flagged = items.filter((item) => item.unusualSpending?.active);
+        expect(flagged).toHaveLength(2);
+        expect(flagged).toEqual(expect.arrayContaining([
             expect.objectContaining({
                 title: 'Large grocery run', unusualSpending: expect.objectContaining({ medianPaise: 10_000, earlierExpenseCount: 5 }),
             }),
-        ]);
-        expect((await agent.get('/api/notifications').expect(200)).body.items).toEqual([
-            expect.objectContaining({ type: 'unusual_spending' }),
-        ]);
+            expect.objectContaining({
+                title: 'Large fare', unusualSpending: expect.objectContaining({ medianPaise: 6_000, earlierExpenseCount: 6 }),
+            }),
+        ]));
+        const { body: { items: notifications } } = await agent.get('/api/notifications').expect(200);
+        expect(notifications.map(({ type }) => type)).toEqual(['unusual_spending', 'unusual_spending']);
     });
 
     it('previews valid, invalid and duplicate rows without saving, then imports paise once', async () => {

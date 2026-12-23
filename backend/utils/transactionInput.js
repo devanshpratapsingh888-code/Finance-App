@@ -66,6 +66,7 @@ export function parseTransactionBody(body, creating = false) {
     if (Object.hasOwn(body, 'date')) {
         const date = parseDate(body.date);
         if (!date) return badRequest('date must be a valid ISO date or timestamp');
+        date.setUTCHours(0, 0, 0, 0);
         fields.date = date;
     }
     for (const key of OPTIONAL_FIELDS) {
