@@ -14,6 +14,7 @@ When transactions are split across statements, spreadsheets, and notes, it takes
 - **Budgets and notifications.** Set weekly, monthly, or yearly spending limits by category. FinTrack tracks spending in the current period and sends one in-app alert per threshold at 80%, 90%, and 100%.
 - **Savings goals.** Set a target and optional deadline, add funds, and receive a notification when the target is reached. Goal contributions change savings without changing the transaction balance.
 - **Dashboard and analytics.** Review balances, cashflow, expenses by category, recent transactions, and savings progress. Monthly and yearly views support date filters.
+- **Spending forecast.** Estimate next calendar month’s total and per-category spending from the last three complete months. Analytics shows the recorded history, trend, and confidence for each estimate.
 - **Assistant.** Ask about recorded monthly income, spending, payment methods, or savings goals. Review, start, and delete private chats. FinTrack calculates the amounts it displays in INR.
 - **Account controls.** Verify a mailbox at signup, reset a password by email, and sign out of a revocable session. Manage profile preferences, change your password, download account data as JSON, or delete the account and its records.
 
@@ -125,6 +126,7 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 | Analytics | `GET /analytics/summary`, `/analytics/monthly`, `/analytics/categories`, and `/analytics/yearly`. |
 | AI summaries | `POST /ai/monthly-summary` generates a summary for the current month with no request parameters. Set `aiConsent` through `PUT /users/me`. |
 | Assistant | `POST /ai/chat` accepts `question` and an optional `conversationId`. `GET /ai/conversations` lists chats. `GET` and `DELETE /ai/conversations/:id` open or delete one chat. |
+| Spending forecast | `GET /ai/predictions` returns the next calendar month’s forecast, total and per-category history, trend, and confidence. It requires sign-in and uses no language model. |
 | Notifications | `GET /notifications` and `/notifications/unread-count`. `PATCH /notifications/:id/read` and `/notifications/read-all`. `DELETE /notifications/:id`. |
 | Account | `PUT /users/me` and `/users/me/password`. `GET /users/me/export`. `DELETE /users/me`. |
 
@@ -133,6 +135,7 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 - The live deployment uses Resend’s test sender. Signup and reset emails were verified with the Resend account inbox. Delivery to other recipients requires a verified sending domain. [Resend test sender limits](https://resend.com/docs/guides/neon-integration)
 - The free Render backend can spin down during inactivity, so an initial API request may take longer. [Render free instances](https://render.com/docs/free)
 - Entries are added manually or imported from a CSV. CSV imports support up to 1 MB and 1,000 data rows. Changing the profile currency label does not convert or reformat INR amounts.
+- The spending forecast requires at least one expense in each of the last three complete calendar months. The three monthly totals are weighted 3, 2, and 1 from newest to oldest. Missing category spending in a recorded month counts as zero. Trend compares the oldest and newest complete months. Confidence is high when the three-month range is at most 20% of the mean, medium through 50%, and low above 50%. These labels describe historical consistency.
 - AI summaries and Assistant explanations require opt-in in Settings. Analytics summaries send the month and combined income and expense totals to Cloudflare. Assistant sends only qualitative facts selected by FinTrack. Questions, chat history, transaction details, and account identifiers stay in FinTrack. Both features share five provider attempts per user per UTC day, including failed requests. [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Cloudflare data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
 - Assistant covers this month and last month, month-to-month spending comparisons, and combined savings goals. It reports when records are insufficient. Each account can save 30 chats of up to 30 questions each. Users can access and delete their saved chats after turning AI off.
 - Payment-method comparisons default to this month. Ask about last month to change the period. FinTrack calculates these comparisons from expenses, groups common aliases such as GPay and PhonePe under UPI, and marks missing or unrecognized methods separately. These answers use no Cloudflare calls.

@@ -4,6 +4,7 @@ import MainLayout from '../layout/MainLayout';
 import AiInsights from '../components/dashboard/AiInsights';
 import CashflowChart from '../components/dashboard/CashflowChart';
 import { ReportMetric, ReportState } from '../components/dashboard/ReportPanel';
+import SpendingForecast from '../components/dashboard/SpendingForecast';
 import { useAuth } from '../context/AuthContext';
 import { useReport } from '../hooks/useReport';
 import { cn } from '../lib/utils';
@@ -107,6 +108,7 @@ export default function Insights() {
                         <CashflowChart title={view === 'monthly' ? 'Monthly cashflow trend' : 'Yearly cashflow trend'} data={report.data ?? []} />
                     </div>
                 </ReportState>
+                <SpendingForecast />
                 <AiInsights consent={currentUser.aiConsent} />
             </div>
         </MainLayout>
