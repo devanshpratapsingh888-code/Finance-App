@@ -9,14 +9,18 @@ import Budget from '../models/Budget.js';
 import BudgetSuggestionDismissal from '../models/BudgetSuggestionDismissal.js';
 import Category from '../models/Category.js';
 import Goal from '../models/Goal.js';
+import MonthlySpendingSummary from '../models/MonthlySpendingSummary.js';
+import MonthlySummaryJob from '../models/MonthlySummaryJob.js';
 import Notification from '../models/Notification.js';
 import PendingRegistration from '../models/PendingRegistration.js';
 import RateLimitBucket from '../models/RateLimitBucket.js';
+import RecurringReminderJob from '../models/RecurringReminderJob.js';
+import RecurringTransaction from '../models/RecurringTransaction.js';
 import RefreshToken from '../models/RefreshToken.js';
 import Transaction from '../models/Transaction.js';
 import User from '../models/User.js';
 
-const models = [AIConversation, Budget, BudgetSuggestionDismissal, Category, Goal, Notification, PendingRegistration, RateLimitBucket, RefreshToken, Transaction, User];
+const models = [AIConversation, Budget, BudgetSuggestionDismissal, Category, Goal, MonthlySpendingSummary, MonthlySummaryJob, Notification, PendingRegistration, RateLimitBucket, RecurringReminderJob, RecurringTransaction, RefreshToken, Transaction, User];
 export const clientOrigin = 'http://127.0.0.1:5173';
 export const password = randomBytes(18).toString('base64url');
 

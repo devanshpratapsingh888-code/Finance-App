@@ -12,6 +12,8 @@ import goalRoutes from './routes/goalRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
+import recurringRoutes from './routes/recurringRoutes.js';
+import { runScheduledJobs } from './routes/jobRoutes.js';
 
 const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -29,6 +31,11 @@ export function createApp(clientOrigin, { trustedProxies = [], production = proc
         if (production && !req.secure && req.path !== '/api/health') {
             return res.status(403).json({ message: 'HTTPS required' });
         }
+        next();
+    });
+    // This exact endpoint authenticates the external scheduler independently of browser sessions.
+    app.post('/api/internal/jobs/run', runScheduledJobs);
+    app.use((req, res, next) => {
         if (safeMethods.has(req.method)) return next();
         let origin = req.get('Origin');
         if (origin === undefined) {
@@ -66,6 +73,7 @@ export function createApp(clientOrigin, { trustedProxies = [], production = proc
     app.use('/api/notifications', notificationRoutes);
     app.use('/api/users', userRoutes);
     app.use('/api/ai', aiRoutes);
+    app.use('/api/recurring', recurringRoutes);
 
     app.use((_req, res) => {
         res.status(404).json({ message: 'Not found' });

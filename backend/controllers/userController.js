@@ -7,12 +7,17 @@ import Budget from '../models/Budget.js';
 import BudgetSuggestionDismissal from '../models/BudgetSuggestionDismissal.js';
 import Category from '../models/Category.js';
 import Goal from '../models/Goal.js';
+import MonthlySpendingSummary from '../models/MonthlySpendingSummary.js';
+import MonthlySummaryJob from '../models/MonthlySummaryJob.js';
 import Notification from '../models/Notification.js';
 import PendingRegistration from '../models/PendingRegistration.js';
 import RefreshToken from '../models/RefreshToken.js';
+import RecurringReminderJob from '../models/RecurringReminderJob.js';
+import RecurringTransaction from '../models/RecurringTransaction.js';
 import Transaction from '../models/Transaction.js';
 import User from '../models/User.js';
 import { clearSessionCookies } from '../utils/session.js';
+import { syncMonthlySummaryJob } from '../utils/monthlySummaries.js';
 import { BCRYPT_COST, passwordError, publicUser, replacePassword, sessionVersionFilter } from '../utils/userAccount.js';
 
 const currencyCodes = new Set(Intl.supportedValuesOf('currency'));
@@ -21,9 +26,11 @@ const relatedRecords = {
     transactions: [Transaction, 'categoryId title amount type date description paymentMethod unusualSpending createdAt updatedAt'],
     budgets: [Budget, 'categoryId amount period startDate endDate alertsSent createdAt updatedAt'],
     budgetSuggestionDismissals: [BudgetSuggestionDismissal, 'categoryId month expiresAt createdAt'],
+    recurringTransactions: [RecurringTransaction, 'categoryId title amount frequency nextDueDate active createdAt updatedAt'],
     goals: [Goal, 'title targetAmount currentAmount deadline status color createdAt updatedAt'],
-    notifications: [Notification, 'title message type isRead deletedAt createdAt budgetId budgetPeriod calendarStart threshold transactionId'],
+    notifications: [Notification, 'title message type isRead deletedAt createdAt budgetId budgetPeriod calendarStart threshold transactionId recurringTransactionId recurringDueDate'],
     aiConversations: [AIConversation, 'title turns createdAt updatedAt'],
+    monthlySpendingSummaries: [MonthlySpendingSummary, 'month incomePaise expensePaise netPaise hasTransactions summary createdAt updatedAt'],
     sessions: [RefreshToken, 'expiresAt -_id'],
 };
 
@@ -33,12 +40,12 @@ function currentAccount(req) {
 
 function readProfileFields(body) {
     const keys = Object.keys(body ?? {});
-    if (!keys.length || keys.some((key) => !['name', 'currency', 'timezone', 'aiConsent'].includes(key))) {
-        return { message: 'Provide name, currency, timezone or AI consent' };
+    if (!keys.length || keys.some((key) => !['name', 'currency', 'timezone', 'aiConsent', 'monthlySummaryConsent'].includes(key))) {
+        return { message: 'Provide name, currency, timezone or a consent setting' };
     }
     const fields = {};
     for (const key of keys) {
-        if (key === 'aiConsent') {
+        if (key === 'aiConsent' || key === 'monthlySummaryConsent') {
             if (typeof body[key] !== 'boolean') return { message: 'AI consent must be true or false' };
             fields[key] = body[key];
             continue;
@@ -46,6 +53,7 @@ function readProfileFields(body) {
         if (typeof body[key] !== 'string' || !body[key].trim()) return { message: `Enter a valid ${key}` };
         fields[key] = body[key].trim();
     }
+    if (fields.aiConsent === false) fields.monthlySummaryConsent = false;
     if (fields.name?.length > 60) return { message: 'Name must be between 1 and 60 characters' };
     if (fields.currency) {
         fields.currency = fields.currency.toUpperCase();
@@ -86,8 +94,14 @@ async function verifyCurrentPassword(req, res) {
 export async function updateProfile(req, res) {
     const { fields, message } = readProfileFields(req.body);
     if (message) return res.status(400).json({ message });
-    const user = await User.findOneAndUpdate(currentAccount(req), { $set: fields }, {
-        returnDocument: 'after', runValidators: true,
+    const user = await mongoose.connection.transaction(async (session) => {
+        const updated = await User.findOneAndUpdate(currentAccount(req), { $set: fields }, {
+            returnDocument: 'after', runValidators: true, session,
+        });
+        if (updated && ('aiConsent' in fields || 'monthlySummaryConsent' in fields)) {
+            await syncMonthlySummaryJob(updated, session);
+        }
+        return updated;
     });
     if (!user) return res.status(401).json({ message: 'Authentication required' });
     res.set('Cache-Control', 'no-store').json({ user: publicUser(user) });
@@ -163,6 +177,8 @@ export async function deleteAccount(req, res) {
     const deleted = await mongoose.connection.transaction(async (session) => {
         const user = await User.findOneAndDelete(filter, { session }).select('email').lean();
         if (!user) return false;
+        await MonthlySummaryJob.deleteOne({ _id: req.userId }, { session });
+        await RecurringReminderJob.deleteMany({ userId: req.userId }, { session });
         for (const [Model] of Object.values(relatedRecords)) {
             await Model.deleteMany({ userId: req.userId }, { session });
         }

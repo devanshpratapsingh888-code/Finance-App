@@ -6,7 +6,9 @@ import { cn } from '../lib/utils';
 import TransactionForm from '../components/dashboard/TransactionForm';
 import TransactionModal from '../components/dashboard/TransactionModal';
 import TransactionCsvImport from '../components/dashboard/TransactionCsvImport';
+import RecurringExpenses from '../components/dashboard/RecurringExpenses';
 import { useNotifications } from '../context/NotificationsContext';
+import { useReport } from '../hooks/useReport';
 import api, { getApiErrorMessage } from '../services/api';
 import { formatTransactionAmount, transactionToTableRow } from '../utils/money';
 
@@ -23,6 +25,7 @@ const toolbarButton = 'flex items-center gap-2 rounded-lg border border-gray-200
 
 export default function Transactions() {
     const { refreshUnread } = useNotifications();
+    const recurring = useReport('/recurring');
     const [query, setQuery] = useState(INITIAL_QUERY);
     const [searchDraft, setSearchDraft] = useState('');
     const [showFilters, setShowFilters] = useState(false);
@@ -106,6 +109,7 @@ export default function Transactions() {
 
     function reloadTransactions() {
         setRevision((current) => current + 1);
+        recurring.retry();
     }
 
     async function exportCsv() {
@@ -159,6 +163,7 @@ export default function Transactions() {
 
     return (
         <MainLayout title="Transactions">
+            <RecurringExpenses report={recurring} />
             <div className="min-w-0 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6">
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                     <div className="relative w-full min-w-0 sm:w-auto">

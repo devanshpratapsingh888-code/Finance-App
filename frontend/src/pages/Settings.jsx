@@ -45,21 +45,24 @@ function ProfileSettings({ user, onUpdate }) {
     const [currency, setCurrency] = useState(user.currency);
     const [timezone, setTimezone] = useState(user.timezone);
     const [aiConsent, setAiConsent] = useState(user.aiConsent === true);
+    const [monthlyConsent, setMonthlyConsent] = useState(user.monthlySummaryConsent === true);
     const currencyList = useId();
     const timezoneList = useId();
     const currencyHelp = useId();
     const aiHelp = useId();
+    const monthlyHelp = useId();
     const action = useSettingsAction('Could not save your profile.');
 
     function submit(event) {
         event.preventDefault();
         void action.run(async () => {
-            const { data } = await api.put('/users/me', { name, currency, timezone, aiConsent });
+            const { data } = await api.put('/users/me', { name, currency, timezone, aiConsent, monthlySummaryConsent: monthlyConsent });
             onUpdate(data.user);
             setName(data.user.name);
             setCurrency(data.user.currency);
             setTimezone(data.user.timezone);
             setAiConsent(data.user.aiConsent === true);
+            setMonthlyConsent(data.user.monthlySummaryConsent === true);
             toast.success('Settings saved');
         });
     }
@@ -90,7 +93,10 @@ function ProfileSettings({ user, onUpdate }) {
                     </label>
                     <div className="space-y-1 sm:col-span-2">
                         <label className="flex items-start gap-2 text-sm font-medium text-gray-700">
-                            <input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)}
+                            <input type="checkbox" checked={aiConsent} onChange={(event) => {
+                                setAiConsent(event.target.checked);
+                                if (!event.target.checked) setMonthlyConsent(false);
+                            }}
                                 aria-describedby={aiHelp} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
                             <span>Allow AI summaries and Assistant explanations</span>
                         </label>
@@ -98,6 +104,17 @@ function ProfileSettings({ user, onUpdate }) {
                             FinTrack sends the month and your combined income and expense totals to Cloudflare Workers AI for Analytics summaries.
                             Assistant sends only a short description of calculated results. Your chat questions
                             and history stay in FinTrack. Uncheck this box and save to turn AI off.
+                        </p>
+                    </div>
+                    <div className="space-y-1 sm:col-span-2">
+                        <label className="flex items-start gap-2 text-sm font-medium text-gray-700">
+                            <input type="checkbox" checked={monthlyConsent} disabled={!aiConsent}
+                                onChange={(event) => setMonthlyConsent(event.target.checked)}
+                                aria-describedby={monthlyHelp} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
+                            <span>Generate an automatic monthly summary</span>
+                        </label>
+                        <p id={monthlyHelp} className="text-sm text-gray-600">
+                            FinTrack can send the completed month and its combined income and expense totals to Cloudflare Workers AI to explain your saved summary.
                         </p>
                     </div>
                 </fieldset>

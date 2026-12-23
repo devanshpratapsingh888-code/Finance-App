@@ -14,6 +14,8 @@ When transactions are split across statements, spreadsheets, and notes, it takes
 - **Budgets and notifications.** Set weekly, monthly, or yearly spending limits by category. FinTrack tracks spending in the current period and sends one in-app alert per threshold at 80%, 90%, and 100%.
 - **Budget suggestions.** Review suggested category limits for next month based on recent spending, recorded income, and active goals. Accept to create a budget, edit before saving, or dismiss for that month.
 - **Unusual spending.** FinTrack flags an expense above 2.5 times its category median when at least five earlier expenses exist. Open the flagged transaction to mark it useful, mark it not useful, or dismiss it. Each flagged transaction creates at most one notification.
+- **Recurring expenses.** Review repeat expenses detected from your history and confirm the ones you want to track. FinTrack sends an in-app reminder before each due date. You can stop reminders whenever needed.
+- **Automatic monthly summaries.** Opt in from Settings to save one summary per completed month in Analytics. FinTrack calculates income, expenses, and net cash flow from the ledger and can ask Cloudflare to explain those totals.
 - **Savings goals.** Set a target and optional deadline, add funds, and receive a notification when the target is reached. Goal contributions change savings without changing the transaction balance.
 - **Dashboard and analytics.** Review balances, cashflow, expenses by category, recent transactions, and savings progress. Monthly and yearly views support date filters.
 - **Spending forecast.** Estimate next calendar month’s total and per-category spending from the last three complete months. Analytics shows the recorded history, trend, and confidence for each estimate.
@@ -109,8 +111,21 @@ Set these in `backend/.env` locally or in Render’s Environment settings for pr
 | `RESEND_FROM_EMAIL` | Sender address on a verified domain. Use `onboarding@resend.dev` for tests limited to your Resend account email. |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID for optional AI spending summaries. |
 | `CLOUDFLARE_API_TOKEN` | Workers AI API token for the same account. Create it under **Workers AI → Use REST API**. [Cloudflare REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) |
+| `FINTRACK_JOBS_SECRET` | A dedicated 32-byte random secret in hexadecimal. Store the same value in Render and the repository’s GitHub Actions secrets. |
 
 For the hosted setup, use `backend/` as the Render service root and `frontend/` as the Vercel project root. Point both services at `fintrack`, set Render’s health check to `/api/health`, and allowlist the service’s outbound IP ranges in Atlas. In Postman, set `clientOrigin` to match `CLIENT_URL`.
+
+### Scheduled jobs
+
+1. Generate a new secret in a private terminal with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+2. Add it as `FINTRACK_JOBS_SECRET` to the Render backend's Environment settings and to the GitHub repository under **Settings → Secrets and variables → Actions → New repository secret**. Deploy the backend with that setting. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
+3. On GitHub, open **Actions → FinTrack scheduled jobs → Run workflow** and confirm the run succeeds. The workflow calls Render at minute 17 every hour. It runs from the default branch and can also run on demand. Public repositories can have scheduled runs disabled after 60 days without repository activity. [GitHub scheduled workflow behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+
+To check a local backend configured with the same kind of secret, set `FINTRACK_JOBS_SECRET` in the current PowerShell session and run:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri 'http://localhost:5000/api/internal/jobs/run' -Headers @{ Authorization = "Bearer $env:FINTRACK_JOBS_SECRET" }
+```
 
 ## API overview
 
@@ -128,10 +143,13 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 | Goals | `GET` and `POST /goals`. `GET`, `PUT`, and `DELETE /goals/:id`. `POST /goals/:id/add-funds` adds funds. |
 | Analytics | `GET /analytics/summary`, `/analytics/monthly`, `/analytics/categories`, and `/analytics/yearly`. |
 | AI summaries | `POST /ai/monthly-summary` generates a summary for the current month with no request parameters. Set `aiConsent` through `PUT /users/me`. |
+| Saved summaries | `GET /ai/monthly-summaries` lists the signed-in user's most recent saved summaries. Automatic generation requires `aiConsent` and `monthlySummaryConsent`. |
+| Scheduler | `POST /internal/jobs/run` runs recurring reminders and monthly summaries. It authenticates with the dedicated bearer secret. |
 | Assistant | `POST /ai/chat` accepts `question` and an optional `conversationId`. `GET /ai/conversations` lists chats. `GET` and `DELETE /ai/conversations/:id` open or delete one chat. |
 | Spending forecast | `GET /ai/predictions` returns the next calendar month’s forecast, total and per-category history, trend, and confidence. It requires sign-in and uses no language model. |
 | Notifications | `GET /notifications` and `/notifications/unread-count`. `PATCH /notifications/:id/read` and `/notifications/read-all`. `DELETE /notifications/:id`. |
 | Unusual spending | `PATCH /transactions/:id/unusual-spending` accepts an `action` of `useful`, `not_useful`, or `dismiss`. |
+| Recurring expenses | `GET /recurring` shows suggestions and confirmed schedules. `POST /recurring` accepts a suggestion’s `patternKey`. `PATCH /recurring/:id/stop` stops future reminders. |
 | Account | `PUT /users/me` and `/users/me/password`. `GET /users/me/export`. `DELETE /users/me`. |
 
 ## Limitations
@@ -141,6 +159,8 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 - Entries are added manually or imported from a CSV. CSV imports support up to 1 MB and 1,000 data rows. Changing the profile currency label does not convert or reformat INR amounts.
 - Budget suggestions use the mean of the last three complete months. Each month needs recorded expenses, and the period needs recorded income. The calculation sets aside the remaining savings goal amount over the months through its deadline, or 12 months for an undated goal. An overdue goal contributes its full remaining amount to the set-aside. If spending exceeds income after goals, category suggestions are scaled proportionally. Categories with overlapping budgets are skipped, and FinTrack creates a budget only when the user accepts or saves an edited suggestion.
 - Unusual spending checks new and imported expenses and reruns when an expense’s amount, date, type, or category changes. It uses transaction dates, with creation order to break ties. Existing expenses can establish the baseline. Feedback is stored with the flag.
+- Recurring expense detection checks up to 5,000 expenses from the last four years. It requires three expenses in the same category with matching normalized titles, amounts within 10%, and roughly weekly, monthly, or yearly gaps. Confirmed schedules only create notifications. The external scheduler checks for reminders during the 24 hours before each UTC due date. A missed window is skipped.
+- Automatic summaries use completed months selected by the account timezone and sum recorded income and expenses in integer paise. One saved summary is allowed per user and month. FinTrack saves the calculated figures first, then tries a Cloudflare explanation once when the shared daily quota allows. An unavailable explanation leaves the calculated summary visible.
 - The spending forecast requires at least one expense in each of the last three complete calendar months. The three monthly totals are weighted 3, 2, and 1 from newest to oldest. Missing category spending in a recorded month counts as zero. Trend compares the oldest and newest complete months. Confidence is high when the three-month range is at most 20% of the mean, medium through 50%, and low above 50%. These labels describe historical consistency.
 - AI summaries and Assistant explanations require opt-in in Settings. Analytics summaries send the month and combined income and expense totals to Cloudflare. Assistant sends only qualitative facts selected by FinTrack. Questions, chat history, transaction details, and account identifiers stay in FinTrack. Both features share five provider attempts per user per UTC day, including failed requests. [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Cloudflare data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
 - Assistant covers this month and last month, month-to-month spending comparisons, and combined savings goals. It reports when records are insufficient. Each account can save 30 chats of up to 30 questions each. Users can access and delete their saved chats after turning AI off.
@@ -150,4 +170,3 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 
 - Verify a sending domain so signup and password recovery are available to other users.
 - Add browser-based regression tests for signup, password reset, and mobile layouts.
-- Add scheduled reminders for recurring bills.

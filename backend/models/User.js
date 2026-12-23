@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema({
     currency: { type: String, default: 'INR' },
     timezone: { type: String, default: 'Asia/Kolkata' },
     aiConsent: { type: Boolean, default: false },
+    monthlySummaryConsent: { type: Boolean, default: false },
     aiUsageDay: { type: String, select: false },
     aiUsageCount: { type: Number, select: false },
     sessionVersion: { type: Number, default: 0, select: false },

@@ -63,7 +63,7 @@ describe('authentication', () => {
         }).expect(201);
         expect(body.user).toEqual({
             id: expect.any(String), name: input.name, email: input.email, currency: 'INR', timezone: 'Asia/Kolkata',
-            aiConsent: false,
+            aiConsent: false, monthlySummaryConsent: false,
         });
         expect(cookieHeader(headers, 'accessToken')).toMatch(/Max-Age=900; Path=\/;.*HttpOnly; SameSite=Lax/);
         expect(cookieHeader(headers, 'refreshToken')).toMatch(/Max-Age=604800; Path=\/api\/auth;.*HttpOnly; SameSite=Lax/);

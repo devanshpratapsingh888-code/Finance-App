@@ -12,6 +12,10 @@ import Goal from './models/Goal.js';
 import Notification from './models/Notification.js';
 import PendingRegistration from './models/PendingRegistration.js';
 import RateLimitBucket from './models/RateLimitBucket.js';
+import RecurringReminderJob from './models/RecurringReminderJob.js';
+import RecurringTransaction from './models/RecurringTransaction.js';
+import MonthlySpendingSummary from './models/MonthlySpendingSummary.js';
+import MonthlySummaryJob from './models/MonthlySummaryJob.js';
 import { getJwtSecret } from './utils/session.js';
 
 const port = Number(process.env.PORT ?? 5000);
@@ -56,6 +60,8 @@ try {
     await Promise.all([
         User.init(), RefreshToken.init(), Category.init(), Transaction.init(), Budget.init(), Goal.init(), Notification.init(),
         PendingRegistration.init(), RateLimitBucket.init(), AIConversation.init(), BudgetSuggestionDismissal.init(),
+        RecurringReminderJob.init(), RecurringTransaction.init(),
+        MonthlySpendingSummary.init(), MonthlySummaryJob.init(),
     ]);
 } catch {
     console.error('MongoDB connection or model initialization failed.');

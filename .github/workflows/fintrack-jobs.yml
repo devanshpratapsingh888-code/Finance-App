@@ -1,0 +1,31 @@
+name: FinTrack scheduled jobs
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: fintrack-scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      FINTRACK_JOBS_SECRET: ${{ secrets.FINTRACK_JOBS_SECRET }}
+    steps:
+      - name: Send reminders and generate consented monthly summaries
+        shell: bash
+        run: |
+          if [[ ! "${FINTRACK_JOBS_SECRET:-}" =~ ^[[:xdigit:]]{64}$ ]]; then
+            printf 'Set the FINTRACK_JOBS_SECRET repository secret.\n' >&2
+            exit 1
+          fi
+          curl --silent --show-error --fail-with-body --proto '=https' \
+            --max-time 115 --retry 2 --retry-delay 8 --retry-max-time 230 \
+            --request POST --header "Authorization: Bearer ${FINTRACK_JOBS_SECRET}" \
+            'https://fintrack-api-zj8m.onrender.com/api/internal/jobs/run'

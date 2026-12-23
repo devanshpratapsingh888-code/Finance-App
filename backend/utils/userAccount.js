@@ -23,6 +23,7 @@ export function publicUser(user) {
         currency: user.currency,
         timezone: user.timezone,
         aiConsent: user.aiConsent === true,
+        monthlySummaryConsent: user.aiConsent === true && user.monthlySummaryConsent === true,
     };
 }
 
