@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -43,16 +43,32 @@ function FormField({ id, label, error, children }) {
     );
 }
 
-export default function TransactionForm({ transaction, categories, onSave, onClose }) {
+function ReceiptImage({ file }) {
+    const [url, setUrl] = useState('');
+    useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+    return (
+        <details className="mb-4 rounded-lg border border-gray-200 p-3 text-sm"
+            onToggle={(event) => { if (event.currentTarget.open && !url) setUrl(URL.createObjectURL(file)); }}>
+            <summary className="cursor-pointer font-semibold text-primary">View the uploaded receipt</summary>
+            {url && <img src={url} alt="Uploaded receipt" className="mx-auto mt-3 max-h-72 max-w-full object-contain" />}
+        </details>
+    );
+}
+
+export default function TransactionForm({ transaction, receipt, categories, onSave, onClose }) {
     const headingId = useId();
-    const initialDate = (transaction?.date ?? new Date().toISOString()).slice(0, 10);
+    const [duplicate, setDuplicate] = useState(Boolean(receipt?.duplicate));
+    const [allowDuplicate, setAllowDuplicate] = useState(false);
+    const initialDate = (transaction?.date ?? receipt?.fields.date ?? new Date().toISOString()).slice(0, 10);
+    const heading = receipt ? 'Review receipt' : transaction ? 'Edit transaction' : 'Add transaction';
     const { register, handleSubmit, control, setValue, setError, formState } = useForm({
         resolver: resolveTransaction,
         defaultValues: {
-            title: transaction?.title ?? '',
-            amount: transaction ? paiseToRupeeInput(transaction.amount) : '',
+            title: transaction?.title ?? receipt?.fields.merchant ?? '',
+            amount: transaction ? paiseToRupeeInput(transaction.amount) : Number.isSafeInteger(receipt?.fields.amountPaise)
+                ? paiseToRupeeInput(receipt.fields.amountPaise) : '',
             type: transaction?.type ?? 'expense',
-            categoryId: transaction?.categoryId ?? '',
+            categoryId: transaction?.categoryId ?? receipt?.fields.categoryId ?? '',
             date: initialDate,
             description: transaction?.description ?? '',
             paymentMethod: transaction?.paymentMethod ?? '',
@@ -79,8 +95,9 @@ export default function TransactionForm({ transaction, categories, onSave, onClo
 
         try {
             const date = transaction && fields.date === initialDate ? transaction.date : fields.date;
-            await onSave({ ...fields, date });
+            await onSave({ ...fields, date }, allowDuplicate);
         } catch (error) {
+            if (error.response?.data?.duplicate) setDuplicate(true);
             setError('root', { message: getApiErrorMessage(error, 'Could not save the transaction. Please try again.') });
         }
     }
@@ -88,16 +105,17 @@ export default function TransactionForm({ transaction, categories, onSave, onClo
     return (
         <Modal labelledBy={headingId} onDismiss={onClose} busy={isSubmitting} className="max-w-lg p-4 sm:p-6">
             <div className="mb-5 flex items-center justify-between gap-2">
-                <h2 id={headingId} className="text-xl font-bold text-gray-900">{transaction ? 'Edit transaction' : 'Add transaction'}</h2>
+                <h2 id={headingId} className="text-xl font-bold text-gray-900">{heading}</h2>
                 <button type="button" aria-label="Close transaction form" disabled={isSubmitting} onClick={onClose}
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-gray-100 disabled:opacity-50">
                     <X className="h-5 w-5" />
                 </button>
             </div>
+            {receipt && <ReceiptImage file={receipt.file} />}
             <form noValidate onSubmit={handleSubmit(save)} aria-busy={isSubmitting} className="space-y-5">
                 <fieldset disabled={isSubmitting} className="grid min-w-0 gap-4 sm:grid-cols-2">
                     <div className="sm:col-span-2">
-                        <FormField id="transaction-title" label="Title" error={errors.title}>
+                        <FormField id="transaction-title" label={receipt ? 'Merchant' : 'Title'} error={errors.title}>
                             <input {...fieldProps('title')} autoFocus maxLength={100} />
                         </FormField>
                     </div>
@@ -107,12 +125,14 @@ export default function TransactionForm({ transaction, categories, onSave, onClo
                     <FormField id="transaction-date" label="Date" error={errors.date}>
                         <input {...fieldProps('date')} type="date" />
                     </FormField>
-                    <FormField id="transaction-type" label="Type" error={errors.type}>
-                        <select {...fieldProps('type', { onChange: () => setValue('categoryId', '', { shouldDirty: true }) })}>
-                            <option value="expense">Expense</option>
-                            <option value="income">Income</option>
-                        </select>
-                    </FormField>
+                    {!receipt && (
+                        <FormField id="transaction-type" label="Type" error={errors.type}>
+                            <select {...fieldProps('type', { onChange: () => setValue('categoryId', '', { shouldDirty: true }) })}>
+                                <option value="expense">Expense</option>
+                                <option value="income">Income</option>
+                            </select>
+                        </FormField>
+                    )}
                     <FormField id="transaction-categoryId" label="Category" error={errors.categoryId}>
                         <select {...fieldProps('categoryId')}>
                             <option value="">{options.length ? 'Choose a category' : 'No categories for this type'}</option>
@@ -128,15 +148,22 @@ export default function TransactionForm({ transaction, categories, onSave, onClo
                         </FormField>
                     </div>
                 </fieldset>
+                {duplicate && (
+                    <label className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+                        <input type="checkbox" checked={allowDuplicate} disabled={isSubmitting}
+                            onChange={(event) => setAllowDuplicate(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
+                        This exact image is already attached to an expense. Save another expense anyway.
+                    </label>
+                )}
                 {errors.root && <p role="alert" className="text-sm text-red-600">{errors.root.message}</p>}
                 <div className="flex flex-wrap justify-end gap-3">
                     <button type="button" disabled={isSubmitting} onClick={onClose}
                         className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 disabled:opacity-50">
                         Cancel
                     </button>
-                    <button type="submit" disabled={isSubmitting || !options.length}
+                    <button type="submit" disabled={isSubmitting || !options.length || (duplicate && !allowDuplicate)}
                         className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50">
-                        {isSubmitting ? 'Saving...' : transaction ? 'Save changes' : 'Add transaction'}
+                        {isSubmitting ? 'Saving...' : receipt ? 'Confirm and save expense' : transaction ? 'Save changes' : 'Add transaction'}
                     </button>
                 </div>
             </form>

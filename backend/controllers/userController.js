@@ -9,15 +9,18 @@ import Goal from '../models/Goal.js';
 import Notification from '../models/Notification.js';
 import PendingRegistration from '../models/PendingRegistration.js';
 import RefreshToken from '../models/RefreshToken.js';
+import Receipt from '../models/Receipt.js';
 import Transaction from '../models/Transaction.js';
 import User from '../models/User.js';
 import { clearSessionCookies } from '../utils/session.js';
+import { scheduleReceiptCleanup } from '../services/receiptStorage.js';
 import { BCRYPT_COST, passwordError, publicUser, replacePassword, sessionVersionFilter } from '../utils/userAccount.js';
 
 const currencyCodes = new Set(Intl.supportedValuesOf('currency'));
 const relatedRecords = {
     categories: [Category, 'name type icon color isDefault createdAt updatedAt'],
-    transactions: [Transaction, 'categoryId title amount type date description paymentMethod unusualSpending createdAt updatedAt'],
+    transactions: [Transaction, 'categoryId title amount type date description paymentMethod receiptId unusualSpending createdAt updatedAt'],
+    receipts: [Receipt, 'transactionId createdAt updatedAt'],
     budgets: [Budget, 'categoryId amount period startDate endDate alertsSent createdAt updatedAt'],
     goals: [Goal, 'title targetAmount currentAmount deadline status color createdAt updatedAt'],
     notifications: [Notification, 'title message type isRead deletedAt createdAt budgetId budgetPeriod calendarStart threshold transactionId'],
@@ -132,7 +135,8 @@ export async function exportAccount(req, res) {
             yield JSON.stringify(metadata).slice(0, -1);
             for (const [key, [Model, fields]] of Object.entries(relatedRecords)) {
                 yield `,${JSON.stringify(key)}:[`;
-                const records = Model.find(owned).select(fields).session(session).lean().cursor({ batchSize: 100 });
+                const filter = Model === Receipt ? { ...owned, transactionId: { $ne: null } } : owned;
+                const records = Model.find(filter).select(fields).session(session).lean().cursor({ batchSize: 100 });
                 let comma = '';
                 try {
                     for await (const record of records) {
@@ -161,6 +165,8 @@ export async function deleteAccount(req, res) {
     const deleted = await mongoose.connection.transaction(async (session) => {
         const user = await User.findOneAndDelete(filter, { session }).select('email').lean();
         if (!user) return false;
+        const receipts = await Receipt.find({ userId: req.userId, transactionId: { $ne: null } }).select('_id').session(session).lean();
+        await scheduleReceiptCleanup(receipts.map(({ _id }) => _id), new Date(), session);
         for (const [Model] of Object.values(relatedRecords)) {
             await Model.deleteMany({ userId: req.userId }, { session });
         }

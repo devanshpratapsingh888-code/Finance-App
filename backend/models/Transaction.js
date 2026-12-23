@@ -17,6 +17,7 @@ const transactionSchema = new mongoose.Schema({
     date: { type: Date, required: true },
     description: { type: String, trim: true, default: '' },
     paymentMethod: { type: String, trim: true, default: '' },
+    receiptId: { type: mongoose.Schema.Types.ObjectId, ref: 'Receipt' },
     unusualSpending: unusualSpendingSchema,
 }, { timestamps: true });
 

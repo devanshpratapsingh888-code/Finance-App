@@ -11,11 +11,13 @@ import Goal from '../models/Goal.js';
 import Notification from '../models/Notification.js';
 import PendingRegistration from '../models/PendingRegistration.js';
 import RateLimitBucket from '../models/RateLimitBucket.js';
+import Receipt from '../models/Receipt.js';
+import ReceiptCleanup from '../models/ReceiptCleanup.js';
 import RefreshToken from '../models/RefreshToken.js';
 import Transaction from '../models/Transaction.js';
 import User from '../models/User.js';
 
-const models = [AIConversation, Budget, Category, Goal, Notification, PendingRegistration, RateLimitBucket, RefreshToken, Transaction, User];
+const models = [AIConversation, Budget, Category, Goal, Notification, PendingRegistration, RateLimitBucket, Receipt, ReceiptCleanup, RefreshToken, Transaction, User];
 export const clientOrigin = 'http://127.0.0.1:5173';
 export const password = randomBytes(18).toString('base64url');
 
