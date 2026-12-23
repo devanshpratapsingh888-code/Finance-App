@@ -1,15 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
-import { Bell, Settings, LogOut, Menu } from 'lucide-react';
+import { Bell, ChevronDown, Settings, LogOut, Menu } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationsContext';
 import { getApiErrorMessage } from '../services/api';
 import UserAvatar from '../components/UserAvatar';
+import Brand from '../components/Brand';
 
 const iconButton = 'grid h-11 w-11 shrink-0 place-items-center rounded-full text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-primary';
 
-export default function Header({ title = 'Dashboard', menuId, menuOpen, onOpenMenu }) {
+export default function Header({ menuId, menuOpen, onOpenMenu }) {
     const { currentUser, logout } = useAuth();
     const { unreadCount } = useNotifications();
     const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -26,7 +27,7 @@ export default function Header({ title = 'Dashboard', menuId, menuOpen, onOpenMe
     }, []);
 
     async function handleSignOut() {
-        if (signingOut || !confirm('Are you sure you want to sign out?')) return;
+        if (signingOut) return;
         setSigningOut(true);
         try {
             await logout();
@@ -38,19 +39,19 @@ export default function Header({ title = 'Dashboard', menuId, menuOpen, onOpenMe
     }
 
     return (
-        <header className="sticky top-0 z-30 flex min-h-16 w-full items-center justify-between gap-2 border-b border-gray-100 bg-white/95 px-3 backdrop-blur-md sm:gap-4 sm:px-6">
-            <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+        <header className="sticky top-0 z-30 flex min-h-16 w-full items-center justify-between gap-3 border-b border-[#e3e9e1] bg-white/95 px-3 backdrop-blur-md sm:px-6 lg:justify-end xl:px-9">
+            <div className="flex min-w-0 items-center gap-2 lg:hidden">
                 <button type="button" onClick={onOpenMenu} aria-label="Open menu" aria-haspopup="dialog"
-                    aria-expanded={menuOpen} aria-controls={menuOpen ? menuId : undefined} className={iconButton + ' lg:hidden'}>
+                    aria-expanded={menuOpen} aria-controls={menuOpen ? menuId : undefined} className={iconButton}>
                     <Menu aria-hidden="true" className="h-5 w-5" />
                 </button>
-                <h1 className="truncate text-lg font-bold text-gray-900 sm:text-xl">{title}</h1>
+                <Link to="/dashboard" aria-label="FinTrack dashboard"><Brand /></Link>
             </div>
 
             <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-3">
                 <Link to="/notifications" onClick={() => setShowProfileMenu(false)}
                     aria-label={unreadCount === null ? 'Notifications' : `Notifications, ${unreadCount} unread`}
-                    className={iconButton + ' relative'}>
+                    className={iconButton + ' relative rounded-lg border border-[#e3e9e1]'}>
                     <Bell aria-hidden="true" className="h-5 w-5" />
                     {unreadCount > 0 && (
                         <span aria-hidden="true" className="absolute right-0 top-0 min-w-5 rounded-full bg-red-600 px-1 text-center text-[10px] font-semibold leading-5 text-white ring-2 ring-white">
@@ -67,14 +68,15 @@ export default function Header({ title = 'Dashboard', menuId, menuOpen, onOpenMe
                 }}>
                     <button ref={profileButton} type="button" onClick={() => setShowProfileMenu((visible) => !visible)}
                         aria-label={`Account menu for ${currentUser.name}`} aria-expanded={showProfileMenu}
-                        className="flex min-h-11 items-center gap-2 rounded-full border border-transparent p-1 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        <span className="hidden max-w-32 truncate text-sm font-semibold text-gray-900 xl:block">{currentUser.name}</span>
+                        className="flex min-h-11 items-center gap-2 rounded-lg border border-transparent px-1 hover:bg-emerald-50 sm:px-2">
                         <UserAvatar name={currentUser.name} className="h-9 w-9 shrink-0 ring-2 ring-white" />
+                        <span className="hidden max-w-36 truncate text-sm font-semibold text-text-primary sm:block">{currentUser.name}</span>
+                        <ChevronDown aria-hidden="true" className="hidden h-4 w-4 text-text-secondary sm:block" />
                     </button>
 
                     {showProfileMenu && (
-                        <div className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-1.5rem)] rounded-xl bg-white py-1 shadow-lg ring-1 ring-black/5">
-                            <p className="break-words border-b border-gray-100 px-4 py-3 text-sm font-semibold text-gray-900 xl:hidden">
+                        <div className="surface absolute right-0 mt-2 w-52 max-w-[calc(100vw-1.5rem)] py-1 shadow-lg">
+                            <p className="break-words border-b border-gray-100 px-4 py-3 text-sm font-semibold text-gray-900 sm:hidden">
                                 {currentUser.name}
                             </p>
                             <Link to="/settings" onClick={() => setShowProfileMenu(false)}

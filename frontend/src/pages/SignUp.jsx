@@ -43,11 +43,11 @@ export default function SignUp() {
                     <label className="block space-y-1 text-sm font-medium text-gray-700">
                         <span>Email address</span>
                         <input type="email" name="email" autoComplete="email" maxLength={254} required disabled={pending}
-                            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" />
+                            className="ui-input" />
                     </label>
                     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                     <button type="submit" disabled={pending}
-                        className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-70">
+                        className="ui-button ui-primary w-full">
                         {pending ? 'Requesting link...' : 'Send verification link'}
                     </button>
                 </form>

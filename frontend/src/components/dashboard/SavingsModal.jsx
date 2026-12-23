@@ -15,8 +15,8 @@ const headings = {
     delete: 'Delete Goal?',
 };
 const actions = { create: 'Create Goal', edit: 'Save Changes', add: 'Confirm Contribution', delete: 'Delete Goal' };
-const inputClass = 'mt-1 block w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
-const buttonClass = 'rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-50';
+const inputClass = 'ui-input mt-1 block';
+const buttonClass = 'ui-button';
 
 function GoalOverview({ goal }) {
     return (

@@ -39,9 +39,9 @@ export default function BudgetSuggestions({ report, canEdit, onAccept, onEdit, o
     }
 
     return (
-        <section className="min-w-0 space-y-4 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5" aria-labelledby={titleId}>
+        <section className="surface space-y-4 p-4 sm:p-5" aria-labelledby={titleId}>
             <div>
-                <h2 id={titleId} className="text-lg font-bold text-gray-900">Suggested budgets</h2>
+                <h2 id={titleId} className="section-title">Suggested budgets</h2>
                 {data && <p className="mt-1 text-sm text-gray-600">Monthly limits for {formatReportMonth(data.month)}</p>}
             </div>
             <ReportState report={report} loadingText="Loading budget suggestions…">

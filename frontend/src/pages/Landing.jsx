@@ -4,61 +4,64 @@ import Brand from '../components/Brand';
 import { useAuth } from '../context/AuthContext';
 
 const features = [
-    { title: 'Track transactions', detail: 'Log income and expenses, categorize them, and import or export CSV files.', icon: Receipt },
-    { title: 'Stay within budget', detail: 'Set recurring limits and get alerts as your spending approaches them.', icon: ChartPie },
-    { title: 'Save toward goals', detail: 'Set a target, add funds, and see your progress alongside your cashflow.', icon: PiggyBank },
+    { title: 'A ledger you can search', detail: 'Log income and expenses, find a purchase by category or date, and preview CSV imports before saving.', icon: Receipt },
+    { title: 'Budgets with a heads-up', detail: 'Set weekly, monthly, or yearly limits and get alerts as spending reaches them.', icon: ChartPie },
+    { title: 'Progress toward your goals', detail: 'Set a savings target and see how much you’ve put away and what’s left to save.', icon: PiggyBank },
 ];
-
-function FeaturePanel() {
-    return (
-        <ul aria-label="FinTrack features" className="min-w-0 divide-y divide-green-900/10 rounded-[1.75rem] border border-green-900/10 bg-white px-5 py-2 shadow-[0_24px_64px_-32px_rgba(20,83,45,0.38)] sm:px-7">
-            {features.map(({ title, detail, icon }) => {
-                const Icon = icon;
-                return (
-                    <li key={title} className="flex items-start gap-4 py-5 sm:py-6">
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-green-50 text-primary-hover">
-                            <Icon aria-hidden="true" className="h-5 w-5" />
-                        </span>
-                        <div className="min-w-0">
-                            <h2 className="font-semibold text-gray-900">{title}</h2>
-                            <p className="mt-1 text-sm leading-6 text-gray-600">{detail}</p>
-                        </div>
-                    </li>
-                );
-            })}
-        </ul>
-    );
-}
 
 export default function Landing() {
     const { currentUser } = useAuth();
+    const actionPath = currentUser ? '/dashboard' : '/signup';
 
     return (
-        <div className="min-h-dvh bg-[#f6faf6]">
-            <header className="border-b border-green-900/10">
-                <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-8">
-                    <Link to="/"><Brand /></Link>
-                    <Link to={currentUser ? '/dashboard' : '/login'}
-                        className="rounded-lg border border-green-900/15 bg-white px-4 py-2 text-sm font-semibold text-green-950 hover:bg-green-50">
+        <div className="min-h-dvh bg-[#f5f7ef] text-text-primary">
+            <a href="#landing-content" className="skip-link">Skip to content</a>
+            <header className="border-b border-[#dce6d9] bg-[#f9faf5]">
+                <div className="mx-auto flex min-h-[4.5rem] max-w-[85rem] items-center justify-between gap-3 px-4 sm:px-8 xl:px-12">
+                    <Link to="/" aria-label="FinTrack home" className="rounded-lg"><Brand /></Link>
+                    <Link to={currentUser ? '/dashboard' : '/login'} className="ui-button ui-secondary">
                         {currentUser ? 'Dashboard' : 'Sign in'}
                     </Link>
                 </div>
             </header>
-            <main>
-                <section className="mx-auto grid max-w-6xl items-center gap-9 px-4 py-12 sm:gap-12 sm:px-8 sm:py-16 lg:grid-cols-2 lg:py-24">
+            <main id="landing-content" tabIndex={-1} className="focus:outline-none">
+                <section className="mx-auto grid max-w-[85rem] items-center gap-9 px-4 pb-10 pt-10 sm:gap-12 sm:px-8 sm:pb-14 sm:pt-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)] lg:gap-10 lg:py-[4.5rem] xl:px-12">
                     <div className="min-w-0">
-                        <h1 className="text-[2.75rem] font-bold leading-[1.06] tracking-[-0.045em] text-[#122e22] sm:text-6xl lg:text-[4rem]">
+                        <h1 className="max-w-[11ch] text-[clamp(2.75rem,6vw,5.65rem)] font-semibold leading-[0.99] tracking-[-0.075em] text-[#143b28]">
                             Know where your money goes.
                         </h1>
-                        <p className="mt-5 max-w-md text-base leading-7 text-gray-600 sm:text-lg">
+                        <p className="mt-5 max-w-[34ch] text-base leading-7 text-[#465b4d] sm:text-lg sm:leading-8">
                             Track spending in rupees, set budgets, and see what you’re putting away for your next goal.
                         </p>
-                        <Link to={currentUser ? '/dashboard' : '/signup'}
-                            className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-hover px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800">
+                        <Link to={actionPath} className="ui-button ui-primary mt-7 gap-3 px-5">
                             {currentUser ? 'Open dashboard' : 'Create an account'} <ArrowRight aria-hidden="true" className="h-4 w-4" />
                         </Link>
                     </div>
-                    <FeaturePanel />
+                    <figure className="min-w-0 overflow-hidden rounded-[1.35rem] bg-[#163b2a] p-3 text-white sm:rounded-[1.75rem] sm:p-5">
+                        <div className="overflow-hidden rounded-lg border border-white/25 bg-[#f5f7f4] shadow-[0_18px_48px_-24px_#071b10] sm:rounded-xl">
+                            <img src="/dashboard-preview.webp" width={1440} height={980} fetchPriority="high" decoding="async"
+                                className="block h-auto w-full" alt="Example FinTrack dashboard with INR balances, cashflow bars, and spending by category" />
+                        </div>
+                        <figcaption className="px-1 pb-1 pt-3 text-xs font-medium text-[#e2eedc] sm:px-0">Example dashboard with sample data</figcaption>
+                    </figure>
+                </section>
+                <section aria-label="FinTrack features" className="border-y border-[#dce6d9] bg-[#fbfcf8]">
+                    <ul className="mx-auto grid max-w-[85rem] divide-y divide-[#dce6d9] px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-8 xl:px-12">
+                        {features.map((feature) => {
+                            const { title, detail, icon: Icon } = feature;
+                            return (
+                                <li key={title} className="flex min-w-0 items-start gap-4 py-6 sm:block sm:px-5 sm:py-7 sm:first:pl-0 sm:last:pr-0 lg:flex lg:px-7">
+                                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#e5efdf] text-primary">
+                                        <Icon aria-hidden="true" className="h-5 w-5" />
+                                    </span>
+                                    <div className="sm:mt-3 lg:mt-0">
+                                        <h2 className="font-semibold tracking-tight text-[#183b29]">{title}</h2>
+                                        <p className="mt-1 max-w-[34ch] text-sm leading-6 text-text-secondary">{detail}</p>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </section>
             </main>
         </div>

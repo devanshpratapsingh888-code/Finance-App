@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Calendar, Tag, Wallet, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Calendar, Download, Tag, Wallet, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { getApiErrorMessage } from '../../services/api';
 import { formatINR, formatTransactionAmount } from '../../utils/money';
@@ -127,9 +127,10 @@ export default function TransactionModal({ onClose, onEdit, onDelete, onReviewSp
                         {reviewError && <p role="alert" className="text-red-700">{reviewError}</p>}
                     </section>
                 )}
-                <p className="break-all rounded-lg bg-gray-50 p-3 text-center text-xs text-gray-500">
-                    Transaction ID: {data.id}
-                </p>
+                <details className="text-xs text-text-secondary">
+                    <summary className="min-h-9 cursor-pointer rounded py-2 text-sm font-medium">Transaction ID</summary>
+                    <p className="break-all rounded-lg bg-[#f1f5ef] p-3 font-mono">{data.id}</p>
+                </details>
             </div>
 
             <div className="space-y-3 bg-gray-50 p-4 sm:px-6">
@@ -138,29 +139,26 @@ export default function TransactionModal({ onClose, onEdit, onDelete, onReviewSp
                         <p className="text-sm text-gray-700">Delete this transaction? This cannot be undone.</p>
                         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                         <div className="flex flex-wrap justify-end gap-3">
-                            <button type="button" onClick={closeConfirmation} disabled={deleting}
-                                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 disabled:opacity-50">
+                            <button type="button" autoFocus onClick={closeConfirmation} disabled={deleting}
+                                className="ui-button ui-secondary">
                                 Cancel
                             </button>
                             <button type="button" onClick={confirmDelete} disabled={deleting}
-                                className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50">
+                                className="ui-button bg-red-700 text-white hover:bg-red-800">
                                 {deleting ? 'Deleting...' : 'Confirm delete'}
                             </button>
                         </div>
                     </>
                 ) : (
-                    <>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        {onDelete && <button type="button" onClick={() => setConfirming(true)} disabled={reviewing}
+                            className="ui-button mr-auto px-3 text-red-700 hover:bg-red-50">Delete</button>}
                         <button type="button" onClick={downloadReceipt}
-                            className="w-full rounded-lg border border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900">
-                            Download receipt
+                            className="ui-button ui-secondary px-3">
+                            <Download aria-hidden="true" className="h-4 w-4" /> Download receipt
                         </button>
-                        {(onEdit || onDelete) && (
-                            <div className="flex flex-wrap justify-end gap-3">
-                                {onEdit && <button type="button" onClick={onEdit} disabled={reviewing} className="rounded-lg px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10 disabled:opacity-50">Edit</button>}
-                                {onDelete && <button type="button" onClick={() => setConfirming(true)} disabled={reviewing} className="rounded-lg px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">Delete</button>}
-                            </div>
-                        )}
-                    </>
+                        {onEdit && <button type="button" onClick={onEdit} disabled={reviewing} className="ui-button ui-primary">Edit</button>}
+                    </div>
                 )}
             </div>
         </Modal>

@@ -23,7 +23,7 @@ export default function Modal({ labelledBy, onDismiss, busy = false, role, class
                 if (!busy) onDismiss();
             }}
             onClick={dismissOnBackdrop}
-            className={cn('app-dialog m-auto overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm', className)}>
+            className={cn('app-dialog m-auto overflow-y-auto overscroll-contain rounded-[1.25rem] border border-[#dbe5db] bg-white text-text-primary shadow-2xl backdrop:bg-[#10291c]/55 backdrop:backdrop-blur-[2px]', className)}>
             {children}
         </dialog>
     );

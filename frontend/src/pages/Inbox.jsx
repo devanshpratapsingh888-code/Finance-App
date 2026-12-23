@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BellRing, Check, Target, Trash2 } from 'lucide-react';
 import MainLayout from '../layout/MainLayout';
-import { ReportState } from '../components/dashboard/ReportPanel';
+import { EmptyState, ReportState } from '../components/dashboard/ReportPanel';
 import { useNotifications } from '../context/NotificationsContext';
 import { useReport } from '../hooks/useReport';
 import { cn } from '../lib/utils';
@@ -9,8 +9,8 @@ import api, { getApiErrorMessage } from '../services/api';
 
 const PAGE_SIZE = 10;
 const dateTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-const buttonClass = 'rounded-md px-3 py-1.5 text-sm font-semibold disabled:opacity-50';
-const pageButton = cn(buttonClass, 'border border-gray-200 text-gray-700 hover:bg-gray-50');
+const buttonClass = 'ui-button';
+const pageButton = 'ui-button ui-secondary';
 
 export default function Inbox() {
     const [page, setPage] = useState(1);
@@ -44,18 +44,12 @@ export default function Inbox() {
     }
 
     return (
-        <MainLayout title="Notifications">
-            <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-4">
-                    <p className="text-sm font-semibold text-gray-700" aria-live="polite">
-                        {unreadCount === null ? 'Alerts' : unreadCount + ' unread'}
-                    </p>
-                    <button type="button" disabled={pending || !unreadCount}
-                        onClick={() => applyChange(() => api.patch('/notifications/read-all'))}
-                        className={cn(buttonClass, 'text-primary hover:bg-primary/10')}>
-                        Mark all as read
-                    </button>
-                </div>
+        <MainLayout title="Notifications" description={<span aria-live="polite">{unreadCount === null ? '' : `${unreadCount} unread`}</span>}
+            actions={<button type="button" disabled={pending || !unreadCount}
+                onClick={() => applyChange(() => api.patch('/notifications/read-all'))} className="ui-button ui-secondary">
+                <Check aria-hidden="true" className="h-4 w-4" /> Mark all as read
+            </button>}>
+            <section aria-label="Notification list" className="surface overflow-hidden">
                 {actionError && <p role="alert" className="px-4 pt-4 text-sm text-red-600">{actionError}</p>}
                 <ReportState report={report} loadingText="Loading notifications...">
                     {items.length ? (
@@ -64,7 +58,7 @@ export default function Inbox() {
                                 const Icon = item.type === 'goal_completed' ? Target : BellRing;
                                 const confirming = item.id === confirmId;
                                 return (
-                                    <li key={item.id} className={cn('flex flex-wrap items-start gap-3 p-4 sm:flex-nowrap', !item.isRead && 'bg-primary/5')}>
+                                    <li key={item.id} className={cn('flex flex-wrap items-start gap-3 border-l-4 border-transparent p-4 sm:flex-nowrap sm:p-5', !item.isRead && 'border-l-primary bg-[#f1f7ef]')}>
                                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                                             <Icon aria-hidden="true" className="h-5 w-5" />
                                         </div>
@@ -90,13 +84,13 @@ export default function Inbox() {
                                             {!item.isRead && (
                                                 <button type="button" disabled={pending} aria-label={'Mark as read: ' + item.title} title="Mark as read"
                                                     onClick={() => applyChange(() => api.patch('/notifications/' + item.id + '/read'))}
-                                                    className={cn(buttonClass, 'text-primary hover:bg-primary/10')}>
+                                                    className={cn(buttonClass, 'ui-quiet w-11 px-0')}>
                                                     <Check aria-hidden="true" className="h-4 w-4" />
                                                 </button>
                                             )}
                                             <button type="button" disabled={pending || confirming} aria-label={'Delete notification: ' + item.title} title="Delete notification"
                                                 onClick={() => { setConfirmId(item.id); setActionError(''); }}
-                                                className={cn(buttonClass, 'text-gray-500 hover:bg-red-50 hover:text-red-700')}>
+                                                className={cn(buttonClass, 'w-11 px-0 text-text-secondary hover:bg-red-50 hover:text-red-700')}>
                                                 <Trash2 aria-hidden="true" className="h-4 w-4" />
                                             </button>
                                         </div>
@@ -105,9 +99,9 @@ export default function Inbox() {
                             })}
                         </ul>
                     ) : (
-                        <p className="p-10 text-center text-sm text-gray-500">
-                            {total > 0 ? 'No notifications on this page.' : 'No notifications yet.'}
-                        </p>
+                        <div className="p-4 sm:p-5"><EmptyState icon={BellRing}
+                            title={total > 0 ? 'No notifications on this page' : 'No notifications yet'}
+                            description={total > 0 ? undefined : 'Budget alerts, reminders, and completed goals will appear here.'} /></div>
                     )}
                     {(total > PAGE_SIZE || page > 1) && (
                         <nav aria-label="Notification pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 p-4">

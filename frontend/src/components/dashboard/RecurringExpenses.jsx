@@ -30,9 +30,9 @@ export default function RecurringExpenses({ report }) {
     }
 
     return (
-        <section aria-labelledby={titleId} className="mb-5 min-w-0 space-y-4 rounded-xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
+        <section aria-labelledby={titleId} className="surface space-y-4 p-4 sm:p-5">
             <div>
-                <h2 id={titleId} className="text-lg font-bold text-gray-900">Recurring expenses</h2>
+                <h2 id={titleId} className="section-title">Recurring expenses</h2>
                 <p className="mt-1 text-sm text-gray-600">Confirm a repeat expense to get an in-app reminder one day before it’s due. Payments are recorded manually.</p>
             </div>
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

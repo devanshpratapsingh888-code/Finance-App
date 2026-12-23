@@ -3,7 +3,7 @@ import { ChartPie, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import MainLayout from '../layout/MainLayout';
 import Modal from '../components/Modal';
-import { ReportState } from '../components/dashboard/ReportPanel';
+import { EmptyState, ReportState } from '../components/dashboard/ReportPanel';
 import BudgetForm from '../components/budgets/BudgetForm';
 import BudgetSuggestions from '../components/budgets/BudgetSuggestions';
 import { useReport } from '../hooks/useReport';
@@ -12,7 +12,7 @@ import api, { getApiErrorMessage } from '../services/api';
 import { formatINR } from '../utils/money';
 
 const dates = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const actionClass = 'rounded-lg px-3 py-2 text-sm font-semibold transition-colors disabled:opacity-50';
+const actionClass = 'ui-button px-3';
 
 function formatWindow(start, end) {
     return dates.formatRange(new Date(start), new Date(end));
@@ -27,14 +27,14 @@ function BudgetCard({ budget, onEdit, onDelete, canEdit }) {
     const percentLabel = `${Math.floor(percentage)}%`;
 
     return (
-        <section className="flex min-w-0 flex-col rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+        <section className="surface flex flex-col p-5">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                         <ChartPie aria-hidden="true" className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                        <h2 className="truncate text-lg font-bold text-gray-900">{budget.categoryName}</h2>
+                        <h2 className="section-title break-words">{budget.categoryName}</h2>
                         <p className="text-xs capitalize text-gray-500">{budget.period} · {budget.status}</p>
                     </div>
                 </div>
@@ -146,29 +146,25 @@ export default function Budgets() {
     }
 
     return (
-        <MainLayout title="Budgets">
+        <MainLayout title="Budgets" description="Set a recurring limit for an expense category and see how much you have left."
+            actions={<button type="button" onClick={() => setForm({ budget: null })} disabled={!categories.length} className="ui-button ui-primary">
+                <Plus aria-hidden="true" className="h-4 w-4" /> Add budget
+            </button>}>
             <div className="space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm text-gray-600">Set recurring limits for your expense categories.</p>
-                    <button type="button" onClick={() => setForm({ budget: null })} disabled={!categories.length}
-                        className={cn(actionClass, 'flex items-center gap-2 bg-primary text-white hover:bg-primary-hover')}>
-                        <Plus aria-hidden="true" className="h-4 w-4" /> Add budget
-                    </button>
-                </div>
                 {(categoryReport.loading || categoryReport.error) && <ReportState report={categoryReport} loadingText="Loading categories..." />}
                 {!categoryReport.loading && !categoryReport.error && !categories.length && (
                     <p role="status" className="text-sm text-gray-500">An expense category is needed to add a budget.</p>
                 )}
-                <BudgetSuggestions report={suggestions} canEdit={Boolean(categories.length)} onAccept={acceptSuggestion}
-                    onEdit={(suggestion) => setForm({ suggestion })} onDismiss={dismissSuggestion} />
                 <ReportState report={report} loadingText="Loading budgets...">
                     {budgets.length ? (
                         <div className="grid gap-5 xl:grid-cols-2">
                             {budgets.map((budget) => <BudgetCard key={budget.id} budget={budget} canEdit={Boolean(categories.length)}
                                 onEdit={() => setForm({ budget })} onDelete={() => setDeleting(budget)} />)}
                         </div>
-                    ) : <p className="rounded-xl border border-dashed border-gray-200 bg-white p-10 text-center text-sm text-gray-500">No budgets yet.</p>}
+                    ) : <EmptyState icon={ChartPie} title="No budgets yet" description="Add a spending limit for a category such as Food or Transport." />}
                 </ReportState>
+                <BudgetSuggestions report={suggestions} canEdit={Boolean(categories.length)} onAccept={acceptSuggestion}
+                    onEdit={(suggestion) => setForm({ suggestion })} onDismiss={dismissSuggestion} />
             </div>
 
             {form && <BudgetForm budget={form.budget} suggestion={form.suggestion} categories={categories}

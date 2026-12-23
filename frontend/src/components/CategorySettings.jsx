@@ -6,12 +6,18 @@ import api, { getApiErrorMessage } from '../services/api';
 import Modal from './Modal';
 import { ReportState } from './dashboard/ReportPanel';
 
-const inputClass = 'w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20';
-const buttonClass = 'min-h-10 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-60';
-const editButton = `${buttonClass} bg-primary text-white hover:bg-primary-hover`;
-const plainButton = `${buttonClass} border border-gray-200 text-gray-700 hover:bg-gray-50`;
-const deleteButton = `${buttonClass} bg-red-600 text-white hover:bg-red-700`;
+const inputClass = 'ui-input';
+const editButton = 'ui-button ui-primary';
+const plainButton = 'ui-button ui-secondary';
+const deleteButton = 'ui-button bg-red-700 text-white hover:bg-red-800';
 const blankCategory = { name: '', type: 'expense', color: '#64748b' };
+
+function formatReferences({ transactions, budgets }) {
+    return [
+        transactions > 0 ? `${transactions} ${transactions === 1 ? 'transaction' : 'transactions'}` : '',
+        budgets > 0 ? `${budgets} ${budgets === 1 ? 'budget' : 'budgets'}` : '',
+    ].filter(Boolean).join(' and ');
+}
 
 export default function CategorySettings() {
     const report = useReport('/categories');
@@ -68,10 +74,10 @@ export default function CategorySettings() {
     }
 
     return (
-        <section aria-labelledby={`${heading}-section`} className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+        <section id="categories" aria-labelledby={`${heading}-section`} className="surface scroll-mt-24 p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h2 id={`${heading}-section`} className="text-lg font-bold text-gray-900">Custom categories</h2>
+                    <h2 id={`${heading}-section`} className="section-title">Custom categories</h2>
                     <p className="mt-1 text-sm text-gray-600">Manage categories for your transactions and budgets.</p>
                 </div>
                 <button type="button" className={`${editButton} inline-flex items-center gap-2`} onClick={() => setEditor(blankCategory)}
@@ -138,7 +144,7 @@ export default function CategorySettings() {
                     <form className="mt-4 space-y-4" onSubmit={remove}>
                         {removal.counts && (
                             <label className="block space-y-2 text-sm font-medium">
-                                <span>Move {removal.counts.transactions} transactions and {removal.counts.budgets} budgets to:</span>
+                                <span>Choose a category for {formatReferences(removal.counts)}</span>
                                 <select className={inputClass} value={removal.destination} required disabled={busy}
                                     onChange={(event) => setRemoval({ ...removal, destination: event.target.value })}>
                                     <option value="">Choose a category</option>

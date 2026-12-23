@@ -8,22 +8,22 @@ export default {
         extend: {
             colors: {
                 primary: {
-                    DEFAULT: "#2F9E44", // Example green from analysis
-                    hover: "#2b8a3e",
+                    DEFAULT: "#226343",
+                    hover: "#184b32",
                 },
-                background: "#F8F9FA",
+                background: "#f5f7f4",
                 card: "#FFFFFF",
                 text: {
-                    primary: "#1F2937",
-                    secondary: "#6B7280"
+                    primary: "#182821",
+                    secondary: "#536259"
                 }
             },
             fontFamily: {
                 sans: ['Inter', 'sans-serif'],
             },
             borderRadius: {
-                'lg': '1rem',
-                'xl': '1.5rem',
+                'lg': '0.625rem',
+                'xl': '0.875rem',
             }
         },
     },

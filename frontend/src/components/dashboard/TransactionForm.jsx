@@ -23,7 +23,7 @@ const transactionSchema = z.object({
     paymentMethod: z.string().trim(),
 });
 
-const inputClass = 'w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20';
+const inputClass = 'ui-input';
 
 function resolveTransaction(values) {
     const result = transactionSchema.safeParse(values);
@@ -131,11 +131,11 @@ export default function TransactionForm({ transaction, categories, onSave, onClo
                 {errors.root && <p role="alert" className="text-sm text-red-600">{errors.root.message}</p>}
                 <div className="flex flex-wrap justify-end gap-3">
                     <button type="button" disabled={isSubmitting} onClick={onClose}
-                        className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 disabled:opacity-50">
+                        className="ui-button ui-secondary">
                         Cancel
                     </button>
                     <button type="submit" disabled={isSubmitting || !options.length}
-                        className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50">
+                        className="ui-button ui-primary">
                         {isSubmitting ? 'Saving...' : transaction ? 'Save changes' : 'Add transaction'}
                     </button>
                 </div>

@@ -28,7 +28,10 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <AuthProvider>
         <App />
-        <Toaster />
+        <Toaster position="bottom-right" toastOptions={{
+          style: { border: '1px solid #dee6de', borderRadius: '0.75rem', color: '#182821', fontSize: '0.875rem', maxWidth: 'min(24rem, calc(100vw - 2rem))' },
+          success: { iconTheme: { primary: '#226343', secondary: '#fff' } },
+        }} />
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

@@ -12,8 +12,6 @@ import { formatINR } from '../utils/money';
 import { formatReportMonth, summarizeCashflow } from '../utils/reporting';
 
 const EMPTY_DATES = { from: '', to: '' };
-const dateInput = 'w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20';
-
 export default function Insights() {
     const { currentUser } = useAuth();
     const [view, setView] = useState('monthly');
@@ -55,12 +53,12 @@ export default function Insights() {
     return (
         <MainLayout title="Analytics">
             <div className="space-y-6">
-                <section className="space-y-4 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+                <section aria-label="Report filters" className="surface space-y-4 p-4 sm:p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex gap-1 rounded-lg bg-gray-100 p-1" aria-label="Analytics view">
+                        <div className="flex gap-1 rounded-lg bg-[#eef4ee] p-1" role="group" aria-label="Analytics view">
                             {['monthly', 'yearly'].map((option) => (
                                 <button key={option} type="button" aria-pressed={view === option} onClick={() => setView(option)}
-                                    className={cn('rounded-md px-4 py-2 text-sm font-semibold capitalize',
+                                    className={cn('min-h-11 rounded-md px-4 py-2 text-sm font-semibold capitalize',
                                         view === option ? 'bg-white text-primary shadow-sm' : 'text-gray-600 hover:text-gray-900')}>
                                     {option}
                                 </button>
@@ -71,17 +69,17 @@ export default function Insights() {
                     <form className="flex flex-wrap items-end gap-3" onSubmit={applyDates}>
                         <label className="w-full min-w-0 space-y-1 text-sm font-medium text-gray-700 sm:w-40">
                             <span className="block">From date</span>
-                            <input type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} className={dateInput} />
+                            <input type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} className="ui-input" />
                         </label>
                         <label className="w-full min-w-0 space-y-1 text-sm font-medium text-gray-700 sm:w-40">
                             <span className="block">To date</span>
-                            <input type="date" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} className={dateInput} />
+                            <input type="date" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} className="ui-input" />
                         </label>
                         <button type="submit" disabled={invalidDates}
-                            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50">
+                            className="ui-button ui-primary">
                             Apply dates
                         </button>
-                        <button type="button" onClick={clearDates} className="rounded-lg px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10">
+                        <button type="button" onClick={clearDates} disabled={!customDates && !draft.from && !draft.to} className="ui-button ui-quiet">
                             Clear dates
                         </button>
                     </form>

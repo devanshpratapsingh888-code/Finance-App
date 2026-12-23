@@ -1,10 +1,11 @@
-import { BarChart3 } from 'lucide-react';
+import { ChartNoAxesColumnIncreasing } from 'lucide-react';
+import { cn } from '../lib/utils';
 
-export default function Brand() {
+export default function Brand({ inverse = false }) {
     return (
-        <span className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight text-gray-900">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-white">
-                <BarChart3 aria-hidden="true" className="h-5 w-5" />
+        <span className={cn('inline-flex items-center gap-2.5 text-lg font-bold tracking-[-0.045em]', inverse ? 'text-white' : 'text-text-primary')}>
+            <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-lg', inverse ? 'bg-[#d6f3a8] text-[#183d2b]' : 'bg-primary text-white')}>
+                <ChartNoAxesColumnIncreasing aria-hidden="true" className="h-[19px] w-[19px]" strokeWidth={2.5} />
             </span>
             FinTrack
         </span>

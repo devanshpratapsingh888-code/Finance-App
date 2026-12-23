@@ -7,13 +7,19 @@ import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
 import api, { getApiErrorMessage } from '../services/api';
 
-const sectionClass = 'rounded-xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6';
+const sectionClass = 'surface scroll-mt-24 p-4 sm:p-6';
 const fieldClass = 'block space-y-1 text-sm font-medium text-gray-700';
-const inputClass = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20';
-const buttonClass = 'inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:opacity-60';
-const primaryButton = cn(buttonClass, 'bg-primary text-white hover:bg-primary-hover');
-const dangerButton = cn(buttonClass, 'bg-red-600 text-white hover:bg-red-700');
-const secondaryButton = cn(buttonClass, 'border border-gray-200 text-gray-700 hover:bg-gray-50');
+const inputClass = 'ui-input';
+const primaryButton = 'ui-button ui-primary';
+const dangerButton = 'ui-button bg-red-700 text-white hover:bg-red-800';
+const secondaryButton = 'ui-button ui-secondary';
+const settingsSections = [
+    { id: 'profile', label: 'Profile and preferences' },
+    { id: 'categories', label: 'Custom categories' },
+    { id: 'password', label: 'Change password' },
+    { id: 'export', label: 'Export data' },
+    { id: 'delete-account', label: 'Delete account' },
+];
 const currencyOptions = Intl.supportedValuesOf?.('currency') ?? [];
 const timezoneOptions = [...new Set(['Asia/Kolkata', 'UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])])].sort();
 
@@ -69,8 +75,8 @@ function ProfileSettings({ user, onUpdate }) {
     }
 
     return (
-        <section className={sectionClass}>
-            <h2 className="text-lg font-bold text-gray-900">Profile</h2>
+        <section id="profile" className={sectionClass}>
+            <h2 className="section-title">Profile and preferences</h2>
             <form className="mt-4" onSubmit={submit} aria-busy={action.pending}>
                 <fieldset disabled={action.pending} className="grid gap-4 sm:grid-cols-2">
                     <label className={fieldClass}>
@@ -146,8 +152,8 @@ function PasswordSettings({ endSession }) {
     }
 
     return (
-        <section className={sectionClass}>
-            <h2 className="text-lg font-bold text-gray-900">Change Password</h2>
+        <section id="password" className={sectionClass}>
+            <h2 className="section-title">Change password</h2>
             <p className="mt-1 text-sm text-gray-600">Changing your password signs you out everywhere.</p>
             <form className="mt-4" onSubmit={submit} aria-busy={action.pending}>
                 <fieldset disabled={action.pending} className="grid gap-4 sm:grid-cols-2">
@@ -190,8 +196,8 @@ function DataExport() {
     }
 
     return (
-        <section className={sectionClass}>
-            <h2 className="text-lg font-bold text-gray-900">Export Data</h2>
+        <section id="export" className={sectionClass}>
+            <h2 className="section-title">Export data</h2>
             <p className="mt-1 text-sm text-gray-600">Download your profile and account records as JSON.</p>
             <ActionError message={action.error} />
             <button type="button" disabled={action.pending} onClick={download} className={cn(secondaryButton, 'mt-4')}>
@@ -224,8 +230,8 @@ function AccountDeletion({ endSession }) {
     }
 
     return (
-        <section className={cn(sectionClass, 'border-red-200')}>
-            <h2 className="text-lg font-bold text-red-700">Delete Account</h2>
+        <section id="delete-account" className={cn(sectionClass, 'border-red-200 bg-[#fffcfa]')}>
+            <h2 className="text-base font-semibold tracking-tight text-red-800 sm:text-lg">Delete account</h2>
             <p id={warningId} className="mt-1 text-sm text-gray-700">
                 This permanently deletes your account, transactions, custom categories, budgets, goals, notifications, and Assistant chats.
             </p>
@@ -256,12 +262,18 @@ export default function Settings() {
 
     return (
         <MainLayout title="Settings">
-            <div className="mx-auto max-w-3xl space-y-5">
-                <ProfileSettings user={currentUser} onUpdate={updateCurrentUser} />
-                <CategorySettings />
-                <PasswordSettings endSession={endSession} />
-                <DataExport />
-                <AccountDeletion endSession={endSession} />
+            <div className="grid max-w-5xl items-start gap-4 lg:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
+                <nav aria-label="Settings sections" className="surface flex flex-wrap gap-1 p-2 lg:sticky lg:top-20 lg:flex-col">
+                    {settingsSections.map(({ id, label }) => <a key={id} href={`#${id}`}
+                        className="ui-button ui-quiet justify-start px-3 text-left">{label}</a>)}
+                </nav>
+                <div className="min-w-0 space-y-4">
+                    <ProfileSettings user={currentUser} onUpdate={updateCurrentUser} />
+                    <CategorySettings />
+                    <PasswordSettings endSession={endSession} />
+                    <DataExport />
+                    <AccountDeletion endSession={endSession} />
+                </div>
             </div>
         </MainLayout>
     );

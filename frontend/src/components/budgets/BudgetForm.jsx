@@ -4,7 +4,7 @@ import { getApiErrorMessage } from '../../services/api';
 import { paiseToRupeeInput, rupeesToPaise } from '../../utils/money';
 import Modal from '../Modal';
 
-const inputClass = 'w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20';
+const inputClass = 'ui-input';
 
 function initialFields(budget) {
     if (budget) {
@@ -100,9 +100,9 @@ export default function BudgetForm({ budget, suggestion, categories, onSave, onC
                 {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                 <div className="flex flex-wrap justify-end gap-3">
                     <button type="button" onClick={onClose} disabled={saving}
-                        className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 disabled:opacity-50">Cancel</button>
+                        className="ui-button ui-secondary">Cancel</button>
                     <button type="submit" disabled={saving || !categories.length}
-                        className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50">
+                        className="ui-button ui-primary">
                         {saving ? 'Saving...' : budget ? 'Save changes' : 'Add budget'}
                     </button>
                 </div>

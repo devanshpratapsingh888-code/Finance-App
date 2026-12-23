@@ -8,6 +8,58 @@ body {
   @apply bg-background text-text-primary antialiased font-sans;
 }
 
+@layer base {
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-primary;
+  }
+
+  h1, h2, h3 {
+    overflow-wrap: anywhere;
+  }
+
+  ::selection {
+    @apply bg-emerald-100 text-emerald-950;
+  }
+}
+
+@layer components {
+  .surface {
+    @apply min-w-0 rounded-xl border border-[#dee6de] bg-white shadow-[0_1px_2px_rgba(23,52,38,0.04)];
+  }
+
+  .ui-button {
+    @apply inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold leading-5 transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .ui-button svg {
+    @apply shrink-0;
+  }
+
+  .ui-primary {
+    @apply border border-transparent bg-primary text-white hover:bg-primary-hover;
+  }
+
+  .ui-secondary {
+    @apply border border-[#dbe5db] bg-white text-text-primary hover:border-[#b7cabc] hover:bg-[#f4f8f4];
+  }
+
+  .ui-quiet {
+    @apply border border-transparent text-primary hover:bg-emerald-50;
+  }
+
+  .ui-input {
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-[#ccd8cc] bg-white px-3 py-2 text-sm text-text-primary placeholder:text-gray-500 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:bg-gray-50;
+  }
+
+  .section-title {
+    @apply text-base font-semibold tracking-tight text-text-primary sm:text-lg;
+  }
+
+  .skip-link {
+    @apply fixed left-4 top-3 z-50 -translate-y-[150%] rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white focus:translate-y-0;
+  }
+}
+
 body:has(dialog[open]) {
   overflow: hidden;
 }
@@ -21,6 +73,13 @@ body:has(dialog[open]) {
 @media (prefers-reduced-motion: no-preference) {
   .mobile-sidebar[open] {
     animation: open-mobile-sidebar 180ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
   }
 }
 

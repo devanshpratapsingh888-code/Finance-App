@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getApiErrorMessage } from '../../services/api';
 import AuthLayout from './AuthLayout';
 
-const inputClass = 'relative block w-full border-0 px-3 py-1.5 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:z-10 focus:ring-2 focus:ring-inset focus:ring-primary sm:text-sm sm:leading-6';
+const labelClass = 'mb-1.5 block text-sm font-semibold text-text-primary';
 
 export default function AuthForm({ verificationToken }) {
     const { login, verifyRegistration } = useAuth();
@@ -38,52 +38,55 @@ export default function AuthForm({ verificationToken }) {
     return (
         <AuthLayout title={signUp ? 'Create your account' : 'Sign in to your account'} description={
             <>
-                Or{' '}
-                <Link to={signUp ? '/login' : '/signup'} state={state} className="font-medium text-primary hover:text-primary/80">
-                    {signUp ? 'sign in to your existing account' : 'create a new account'}
+                {signUp ? 'Already have an account?' : 'New to FinTrack?'}{' '}
+                <Link to={signUp ? '/login' : '/signup'} state={state} className="font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+                    {signUp ? 'Sign in' : 'Create an account'}
                 </Link>
             </>
         }>
-            <form className="mt-8 space-y-6" onSubmit={handleSubmit} aria-busy={submitting}>
-                <fieldset disabled={submitting} className="-space-y-px rounded-md shadow-sm">
+            <form className="space-y-4" onSubmit={handleSubmit} aria-busy={submitting}>
+                <fieldset disabled={submitting} className="min-w-0 space-y-4">
                     {signUp && (
                         <div>
-                            <label htmlFor="auth-name" className="sr-only">Full Name</label>
+                            <label htmlFor="auth-name" className={labelClass}>Full name</label>
                             <input id="auth-name" name="name" autoComplete="name" required maxLength={60}
-                                placeholder="Full Name" className={`${inputClass} rounded-t-md`} />
+                                className="ui-input" />
                         </div>
                     )}
                     {!signUp && (
                         <div>
-                            <label htmlFor="auth-email" className="sr-only">Email address</label>
+                            <label htmlFor="auth-email" className={labelClass}>Email address</label>
                             <input id="auth-email" name="email" type="email" autoComplete="email" required
-                                placeholder="Email address" className={`${inputClass} rounded-t-md`} />
+                                className="ui-input" />
                         </div>
                     )}
-                    <div className="relative">
-                        <label htmlFor="auth-password" className="sr-only">Password</label>
-                        <input id="auth-password" name="password" type={showPassword ? 'text' : 'password'}
-                            autoComplete={signUp ? 'new-password' : 'current-password'} required
-                            minLength={signUp ? 8 : undefined} placeholder="Password"
-                            className={`${inputClass} rounded-b-md pr-12`} />
-                        <button type="button" onClick={() => setShowPassword((visible) => !visible)}
-                            aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            className="absolute inset-y-0 right-0 z-20 flex items-center px-3 text-gray-500 hover:text-gray-900 focus-visible:outline-primary">
-                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
+                    <div>
+                        <label htmlFor="auth-password" className={labelClass}>Password</label>
+                        <div className="relative">
+                            <input id="auth-password" name="password" type={showPassword ? 'text' : 'password'}
+                                autoComplete={signUp ? 'new-password' : 'current-password'} required
+                                minLength={signUp ? 8 : undefined} aria-describedby={signUp ? 'auth-password-hint' : undefined}
+                                className="ui-input pr-12" />
+                            <button type="button" onClick={() => setShowPassword((visible) => !visible)}
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg text-text-secondary hover:text-primary">
+                                {showPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
+                            </button>
+                        </div>
+                        {signUp && <p id="auth-password-hint" className="mt-1.5 text-xs text-text-secondary">Use at least 8 characters.</p>}
                     </div>
                 </fieldset>
 
                 {!signUp && (
-                    <div className="text-right text-sm">
-                        <Link to="/forgot-password" className="font-medium text-primary hover:underline">Forgot password?</Link>
+                    <div className="flex justify-end">
+                        <Link to="/forgot-password" className="ui-button ui-quiet px-0">Forgot password?</Link>
                     </div>
                 )}
 
-                {error && <p role="alert" className="text-center text-sm text-red-500">{error}</p>}
+                {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
                 <button type="submit" disabled={submitting}
-                    className="group relative flex w-full justify-center rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-70">
+                    className="ui-button ui-primary w-full">
                     {signUp ? (submitting ? 'Creating account...' : 'Sign up') : (submitting ? 'Signing in...' : 'Sign in')}
                 </button>
                 {signUp && (

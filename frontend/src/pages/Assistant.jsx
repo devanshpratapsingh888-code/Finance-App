@@ -17,7 +17,6 @@ const suggestions = [
     'Did I pay more with UPI or Cash?',
     'How are my savings goals doing?',
 ];
-const newChatButton = 'inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60';
 
 function LoadError({ message, onRetry }) {
     return (
@@ -124,15 +123,12 @@ export default function Assistant() {
     }
 
     return (
-        <MainLayout title="Assistant">
-            <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
-                <aside aria-label="Chat history" className="min-w-0 self-start space-y-3 rounded-xl border border-gray-200 bg-white p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-sm font-semibold text-gray-900">Chat history</h2>
-                        <button type="button" disabled={Boolean(busy)} onClick={() => select(null)} className={newChatButton}>
-                            <Plus aria-hidden="true" className="h-4 w-4" /> New chat
-                        </button>
-                    </div>
+        <MainLayout title="Assistant" actions={<button type="button" disabled={Boolean(busy)} onClick={() => select(null)} className="ui-button ui-primary">
+            <Plus aria-hidden="true" className="h-4 w-4" /> New chat
+        </button>}>
+            <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+                <aside aria-label="Chat history" className="surface self-start space-y-2 p-4">
+                    <h2 className="section-title">Chat history</h2>
                     {history.loading && <p role="status" className="text-sm text-gray-600">Loading chats…</p>}
                     {history.error && <LoadError message={history.error} onRetry={history.retry} />}
                     {history.data?.items.length === 0 && <p className="text-sm text-gray-600">No saved chats yet.</p>}
@@ -141,7 +137,7 @@ export default function Assistant() {
                             <li key={_id} className="min-w-0">
                                 <button type="button" title={title} aria-pressed={selected === _id} disabled={Boolean(busy)}
                                     onClick={() => select(_id)}
-                                    className={cn('block w-full truncate rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-100',
+                                    className={cn('block min-h-11 w-full truncate rounded-lg px-3 py-2 text-left text-sm hover:bg-[#eef4ee]',
                                         selected === _id ? 'bg-primary/10 font-semibold text-primary' : 'text-gray-700')}>
                                     {title}
                                 </button>
@@ -151,12 +147,12 @@ export default function Assistant() {
                 </aside>
 
                 <section aria-label="Assistant conversation" aria-busy={Boolean(busy) || detail.loading}
-                    className="min-w-0 rounded-xl border border-gray-200 bg-white">
+                    className="surface overflow-hidden">
                     <div className="flex min-w-0 items-center justify-between gap-3 border-b border-gray-100 p-4 sm:px-5">
-                        <h2 className="min-w-0 break-words font-semibold text-gray-900">{conversation?.title ?? (selected ? 'Conversation' : 'New chat')}</h2>
+                        <h2 className="section-title min-w-0 break-words">{conversation?.title ?? (selected ? 'Conversation' : 'New chat')}</h2>
                         {selected && (
                             <button type="button" disabled={Boolean(busy)} onClick={() => { setError(''); setConfirmDelete(true); }}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
+                                className="ui-button shrink-0 px-2 text-red-700 hover:bg-red-50">
                                 <Trash2 aria-hidden="true" className="h-4 w-4" /> Delete chat
                             </button>
                         )}
@@ -175,7 +171,7 @@ export default function Assistant() {
                                     {suggestions.map((question) => (
                                         <li key={question} className="min-w-0">
                                             <button type="button" disabled={!canSend} onClick={() => suggest(question)}
-                                                className="max-w-full rounded-lg border border-gray-200 px-3 py-2 text-left text-sm text-gray-700 hover:border-primary hover:text-primary disabled:opacity-60">
+                                                className="ui-button ui-secondary justify-start text-left font-medium">
                                                 {question}
                                             </button>
                                         </li>
@@ -198,8 +194,8 @@ export default function Assistant() {
                                 <div className="flex min-w-0 items-end gap-2">
                                     <textarea id={draftId} ref={editor} value={draft} onChange={(event) => setDraft(event.target.value)}
                                         required maxLength={500} rows={2} disabled={!canSend}
-                                        className="w-full min-w-0 resize-y rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary focus:outline-none disabled:bg-gray-50" />
-                                    <button type="submit" disabled={!canSend || !draft.trim()} className={cn(newChatButton, 'shrink-0')}>
+                                        className="ui-input resize-y" />
+                                    <button type="submit" disabled={!canSend || !draft.trim()} className="ui-button ui-primary shrink-0">
                                         <Send aria-hidden="true" className="h-4 w-4" /> Send
                                     </button>
                                 </div>

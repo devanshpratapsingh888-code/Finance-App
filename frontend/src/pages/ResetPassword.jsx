@@ -5,7 +5,7 @@ import AuthLayout from '../components/auth/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 import api, { getApiErrorMessage } from '../services/api';
 
-const inputClass = 'w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary';
+const inputClass = 'ui-input';
 
 export default function ResetPassword() {
     const { hash, pathname } = useLocation();
@@ -60,7 +60,7 @@ export default function ResetPassword() {
                     </fieldset>
                     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
                     <button type="submit" disabled={pending}
-                        className="w-full rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-70">
+                        className="ui-button ui-primary w-full">
                         {pending ? 'Resetting password...' : 'Reset password'}
                     </button>
                 </form>
