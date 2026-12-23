@@ -92,11 +92,12 @@ function ProfileSettings({ user, onUpdate }) {
                         <label className="flex items-start gap-2 text-sm font-medium text-gray-700">
                             <input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)}
                                 aria-describedby={aiHelp} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
-                            <span>Allow AI spending summaries</span>
+                            <span>Allow AI summaries and Assistant explanations</span>
                         </label>
                         <p id={aiHelp} className="text-sm text-gray-600">
-                            When you request a summary, FinTrack sends the month and your combined income and expense totals
-                            to Cloudflare Workers AI. Uncheck this box and save to turn it off.
+                            FinTrack sends the month and your combined income and expense totals to Cloudflare Workers AI for Analytics summaries.
+                            Assistant sends only a short description of calculated results. Your chat questions
+                            and history stay in FinTrack. Uncheck this box and save to turn AI off.
                         </p>
                     </div>
                 </fieldset>
@@ -208,7 +209,7 @@ function AccountDeletion({ endSession }) {
         <section className={cn(sectionClass, 'border-red-200')}>
             <h2 className="text-lg font-bold text-red-700">Delete Account</h2>
             <p id={warningId} className="mt-1 text-sm text-gray-700">
-                This permanently deletes your account, transactions, custom categories, budgets, goals, and notifications.
+                This permanently deletes your account, transactions, custom categories, budgets, goals, notifications, and Assistant chats.
             </p>
             {confirming ? (
                 <form className="mt-4" onSubmit={submit} aria-describedby={warningId} aria-busy={action.pending}>

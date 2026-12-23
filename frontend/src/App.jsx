@@ -9,6 +9,7 @@ import Budgets from './pages/Budgets';
 import Savings from './pages/Savings';
 import Inbox from './pages/Inbox';
 import Insights from './pages/Insights';
+import Assistant from './pages/Assistant';
 import Settings from './pages/Settings';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -65,6 +66,7 @@ export default function App() {
                     <Route path="/budgets" element={<Budgets />} />
                     <Route path="/goals" element={<Savings />} />
                     <Route path="/analytics" element={<Insights />} />
+                    <Route path="/assistant" element={<Assistant />} />
                     <Route path="/notifications" element={<Inbox />} />
                     <Route path="/settings" element={<Settings />} />
                 </Route>

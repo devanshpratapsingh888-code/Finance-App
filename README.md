@@ -14,6 +14,7 @@ When transactions are split across statements, spreadsheets, and notes, it takes
 - **Budgets and notifications.** Set weekly, monthly, or yearly spending limits by category. FinTrack tracks spending in the current period and sends one in-app alert per threshold at 80%, 90%, and 100%.
 - **Savings goals.** Set a target and optional deadline, add funds, and receive a notification when the target is reached. Goal contributions change savings without changing the transaction balance.
 - **Dashboard and analytics.** Review balances, cashflow, expenses by category, recent transactions, and savings progress. Monthly and yearly views support date filters.
+- **Assistant.** Ask about recorded monthly income, spending, or savings goals. Review, start, and delete private chats. FinTrack calculates the amounts it displays in INR.
 - **Account controls.** Verify a mailbox at signup, reset a password by email, and sign out of a revocable session. Manage profile preferences, change your password, download account data as JSON, or delete the account and its records.
 
 ## Stack
@@ -123,6 +124,7 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 | Goals | `GET` and `POST /goals`. `GET`, `PUT`, and `DELETE /goals/:id`. `POST /goals/:id/add-funds` adds funds. |
 | Analytics | `GET /analytics/summary`, `/analytics/monthly`, `/analytics/categories`, and `/analytics/yearly`. |
 | AI summaries | `POST /ai/monthly-summary` generates a summary for the current month with no request parameters. Set `aiConsent` through `PUT /users/me`. |
+| Assistant | `POST /ai/chat` accepts `question` and an optional `conversationId`. `GET /ai/conversations` lists chats. `GET` and `DELETE /ai/conversations/:id` open or delete one chat. |
 | Notifications | `GET /notifications` and `/notifications/unread-count`. `PATCH /notifications/:id/read` and `/notifications/read-all`. `DELETE /notifications/:id`. |
 | Account | `PUT /users/me` and `/users/me/password`. `GET /users/me/export`. `DELETE /users/me`. |
 
@@ -131,7 +133,8 @@ All routes are under `/api`. Account and finance endpoints require a valid sessi
 - The live deployment uses Resend’s test sender. Signup and reset emails were verified with the Resend account inbox. Delivery to other recipients requires a verified sending domain. [Resend test sender limits](https://resend.com/docs/guides/neon-integration)
 - The free Render backend can spin down during inactivity, so an initial API request may take longer. [Render free instances](https://render.com/docs/free)
 - Entries are added manually or imported from a CSV. CSV imports support up to 1 MB and 1,000 data rows. Changing the profile currency label does not convert or reformat INR amounts.
-- AI summaries are off until a user enables them in Settings. Each request sends only the month and combined income and expense totals to Cloudflare. FinTrack allows five provider attempts per user per UTC day. This includes failed provider requests. Cloudflare's free allowance is shared across the account. [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Cloudflare data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
+- AI summaries and Assistant explanations require opt-in in Settings. Analytics summaries send the month and combined income and expense totals to Cloudflare. Assistant sends only qualitative facts selected by FinTrack. Questions, chat history, transaction details, and account identifiers stay in FinTrack. Both features share five provider attempts per user per UTC day, including failed requests. [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Cloudflare data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
+- Assistant covers this month and last month, month-to-month spending comparisons, and combined savings goals. It reports when records are insufficient. Each account can save 30 chats of up to 30 questions each. Users can access and delete their saved chats after turning AI off.
 
 ## Roadmap
 

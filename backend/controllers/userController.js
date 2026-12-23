@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import AIConversation from '../models/AIConversation.js';
 import Budget from '../models/Budget.js';
 import Category from '../models/Category.js';
 import Goal from '../models/Goal.js';
@@ -20,6 +21,7 @@ const relatedRecords = {
     budgets: [Budget, 'categoryId amount period startDate endDate alertsSent createdAt updatedAt'],
     goals: [Goal, 'title targetAmount currentAmount deadline status color createdAt updatedAt'],
     notifications: [Notification, 'title message type isRead deletedAt createdAt budgetId budgetPeriod calendarStart threshold'],
+    aiConversations: [AIConversation, 'title turns createdAt updatedAt'],
     sessions: [RefreshToken, 'expiresAt -_id'],
 };
 

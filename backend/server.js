@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { createApp } from './app.js';
 import mongoose from 'mongoose';
+import AIConversation from './models/AIConversation.js';
 import User from './models/User.js';
 import RefreshToken from './models/RefreshToken.js';
 import Category from './models/Category.js';
@@ -53,7 +54,7 @@ try {
     await mongoose.connect(mongoUri);
     await Promise.all([
         User.init(), RefreshToken.init(), Category.init(), Transaction.init(), Budget.init(), Goal.init(), Notification.init(),
-        PendingRegistration.init(), RateLimitBucket.init(),
+        PendingRegistration.init(), RateLimitBucket.init(), AIConversation.init(),
     ]);
 } catch {
     console.error('MongoDB connection or model initialization failed.');

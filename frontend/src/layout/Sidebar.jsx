@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BarChart3, Bell, ChartPie, LayoutDashboard, PiggyBank, Receipt, X } from 'lucide-react';
+import { BarChart3, Bell, ChartPie, LayoutDashboard, MessageSquare, PiggyBank, Receipt, X } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import Brand from '../components/Brand';
 import { cn } from '../lib/utils';
@@ -10,6 +10,7 @@ const navItems = [
     { icon: ChartPie, label: 'Budgets', path: '/budgets' },
     { icon: PiggyBank, label: 'Goals', path: '/goals' },
     { icon: BarChart3, label: 'Analytics', path: '/analytics' },
+    { icon: MessageSquare, label: 'Assistant', path: '/assistant' },
     { icon: Bell, label: 'Notifications', path: '/notifications' },
 ];
 
