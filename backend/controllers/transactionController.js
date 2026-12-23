@@ -1,12 +1,10 @@
 import mongoose from 'mongoose';
 import Category from '../models/Category.js';
-import Receipt from '../models/Receipt.js';
 import Transaction from '../models/Transaction.js';
 import { parseTransactionBody, parseTransactionQuery, visibleCategoryScope } from '../utils/transactionInput.js';
 import { recordBudgetAlerts } from '../utils/budgetAlerts.js';
 import { recordUnusualSpending } from '../utils/unusualSpending.js';
 import { lockUserWrites } from '../utils/userAccount.js';
-import { scheduleReceiptCleanup } from '../services/receiptStorage.js';
 
 const NOT_FOUND = { status: 404, message: 'Transaction not found' };
 const CATEGORY_NOT_FOUND = { status: 404, message: 'Category not found' };
@@ -16,10 +14,10 @@ function visibleCategory(categoryId, userId) {
     return { _id: categoryId, ...visibleCategoryScope(userId) };
 }
 
-export function transactionResponse(transaction) {
+function transactionResponse(transaction) {
     const { _id, userId, categoryId, title, amount, type, date, description, paymentMethod, createdAt, updatedAt } = transaction;
     return { id: _id.toString(), userId, categoryId, title, amount, type, date, description, paymentMethod, createdAt, updatedAt,
-        receiptId: transaction.receiptId ?? null, unusualSpending: transaction.unusualSpending ?? null };
+        unusualSpending: transaction.unusualSpending ?? null };
 }
 
 function sendError(res, { status, message }) {
@@ -60,16 +58,6 @@ export async function getTransaction(req, res) {
     res.json({ transaction: transactionResponse(transaction) });
 }
 
-export async function saveNewTransaction(userId, fields, session, receiptId) {
-    const error = await checkCategory(fields.categoryId, userId, fields.type, session);
-    if (error) return error;
-
-    const [transaction] = await Transaction.create([{ ...fields, userId, receiptId }], { session });
-    await recordBudgetAlerts(userId, [transaction], session);
-    await recordUnusualSpending(userId, [transaction], session);
-    return { transaction };
-}
-
 export async function createTransaction(req, res) {
     const input = parseTransactionBody(req.body, true);
     if (input.message) return sendError(res, input);
@@ -77,7 +65,13 @@ export async function createTransaction(req, res) {
     const { userId } = req;
     const result = await mongoose.connection.transaction(async (session) => {
         if (!await lockUserWrites(userId, req.sessionVersion, session)) return NOT_AUTHENTICATED;
-        return saveNewTransaction(userId, input.fields, session);
+        const error = await checkCategory(input.fields.categoryId, userId, input.fields.type, session);
+        if (error) return error;
+
+        const [transaction] = await Transaction.create([{ ...input.fields, userId }], { session });
+        await recordBudgetAlerts(userId, [transaction], session);
+        await recordUnusualSpending(userId, [transaction], session);
+        return { transaction };
     });
     if (result.message) return sendError(res, result);
     res.status(201).json({ transaction: transactionResponse(result.transaction) });
@@ -132,16 +126,7 @@ export async function reviewUnusualSpending(req, res) {
 
 export async function deleteTransaction(req, res) {
     if (!mongoose.isObjectIdOrHexString(req.params.id)) return sendError(res, NOT_FOUND);
-    const { userId } = req;
-    const deleted = await mongoose.connection.transaction(async (session) => {
-        const transaction = await Transaction.findOneAndDelete({ _id: req.params.id, userId }, { session }).select('receiptId');
-        if (!transaction) return false;
-        if (transaction.receiptId) {
-            await Receipt.deleteOne({ _id: transaction.receiptId, userId, transactionId: transaction._id }, { session });
-            await scheduleReceiptCleanup([transaction.receiptId], new Date(), session);
-        }
-        return true;
-    });
-    if (!deleted) return sendError(res, NOT_FOUND);
+    const { deletedCount } = await Transaction.deleteOne({ _id: req.params.id, userId: req.userId });
+    if (!deletedCount) return sendError(res, NOT_FOUND);
     res.sendStatus(204);
 }

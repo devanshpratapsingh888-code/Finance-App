@@ -11,9 +11,6 @@ import Goal from './models/Goal.js';
 import Notification from './models/Notification.js';
 import PendingRegistration from './models/PendingRegistration.js';
 import RateLimitBucket from './models/RateLimitBucket.js';
-import Receipt from './models/Receipt.js';
-import ReceiptCleanup from './models/ReceiptCleanup.js';
-import { startReceiptCleanup } from './services/receiptStorage.js';
 import { getJwtSecret } from './utils/session.js';
 
 const port = Number(process.env.PORT ?? 5000);
@@ -58,7 +55,6 @@ try {
     await Promise.all([
         User.init(), RefreshToken.init(), Category.init(), Transaction.init(), Budget.init(), Goal.init(), Notification.init(),
         PendingRegistration.init(), RateLimitBucket.init(), AIConversation.init(),
-        Receipt.init(), ReceiptCleanup.init(),
     ]);
 } catch {
     console.error('MongoDB connection or model initialization failed.');
@@ -67,7 +63,6 @@ try {
 
 app.listen(port, () => {
     console.log(`FinTrack API listening on port ${port}`);
-    startReceiptCleanup();
 }).on('error', async () => {
     console.error(`Could not listen on port ${port}.`);
     process.exitCode = 1;

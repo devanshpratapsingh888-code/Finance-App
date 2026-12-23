@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Calendar, Tag, Wallet, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import api, { getApiErrorMessage } from '../../services/api';
+import { getApiErrorMessage } from '../../services/api';
 import { formatINR, formatTransactionAmount } from '../../utils/money';
 import Modal from '../Modal';
 
@@ -12,8 +12,6 @@ export default function TransactionModal({ onClose, onEdit, onDelete, onReviewSp
     const [error, setError] = useState('');
     const [reviewing, setReviewing] = useState(false);
     const [reviewError, setReviewError] = useState('');
-    const [openingImage, setOpeningImage] = useState(false);
-    const [imageError, setImageError] = useState('');
     const flag = data.unusualSpending;
     const isIncome = data.type === 'income';
     const DirectionIcon = isIncome ? ArrowDownLeft : ArrowUpRight;
@@ -67,24 +65,6 @@ export default function TransactionModal({ onClose, onEdit, onDelete, onReviewSp
             setReviewError(getApiErrorMessage(requestError, 'Could not save your unusual spending review.'));
         } finally {
             setReviewing(false);
-        }
-    }
-
-    async function downloadImage() {
-        setImageError('');
-        setOpeningImage(true);
-        try {
-            const { data: receiptLink } = await api.get(`/receipts/${data.receiptId}/link`);
-            const link = document.createElement('a');
-            link.href = receiptLink.url;
-            link.referrerPolicy = 'no-referrer';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-        } catch (requestError) {
-            setImageError(getApiErrorMessage(requestError, 'Could not open the receipt image.'));
-        } finally {
-            setOpeningImage(false);
         }
     }
 
@@ -174,15 +154,6 @@ export default function TransactionModal({ onClose, onEdit, onDelete, onReviewSp
                             className="w-full rounded-lg border border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900">
                             Download receipt
                         </button>
-                        {data.receiptId && (
-                            <>
-                                <button type="button" onClick={downloadImage} disabled={openingImage}
-                                    className="w-full rounded-lg border border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
-                                    {openingImage ? 'Preparing image…' : 'Download receipt image'}
-                                </button>
-                                {imageError && <p role="alert" className="text-sm text-red-700">{imageError}</p>}
-                            </>
-                        )}
                         {(onEdit || onDelete) && (
                             <div className="flex flex-wrap justify-end gap-3">
                                 {onEdit && <button type="button" onClick={onEdit} disabled={reviewing} className="rounded-lg px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10 disabled:opacity-50">Edit</button>}

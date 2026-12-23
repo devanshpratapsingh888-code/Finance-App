@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Download, Filter, Plus, Receipt, Search, Upload } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Download, Filter, Plus, Search, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import MainLayout from '../layout/MainLayout';
 import { cn } from '../lib/utils';
 import TransactionForm from '../components/dashboard/TransactionForm';
 import TransactionModal from '../components/dashboard/TransactionModal';
 import TransactionCsvImport from '../components/dashboard/TransactionCsvImport';
-import ReceiptUpload from '../components/dashboard/ReceiptUpload';
 import { useNotifications } from '../context/NotificationsContext';
 import api, { getApiErrorMessage } from '../services/api';
 import { formatTransactionAmount, transactionToTableRow } from '../utils/money';
@@ -34,7 +33,6 @@ export default function Transactions() {
     const [selected, setSelected] = useState(null);
     const [form, setForm] = useState(null);
     const [showImport, setShowImport] = useState(false);
-    const [showReceipt, setShowReceipt] = useState(false);
     const [exporting, setExporting] = useState(false);
 
     const params = new URLSearchParams();
@@ -133,15 +131,11 @@ export default function Transactions() {
         }
     }
 
-    async function saveTransaction(fields, allowDuplicate) {
+    async function saveTransaction(fields) {
         if (form.transaction) {
             await api.put('/transactions/' + form.transaction.id, fields);
         } else {
-            if (form.receipt) {
-                await api.post(`/receipts/${form.receipt.receiptId}/confirm`, { expense: fields, allowDuplicate }, { timeout: 35_000 });
-            } else {
-                await api.post('/transactions', fields);
-            }
+            await api.post('/transactions', fields);
             setQuery((current) => ({ ...current, page: 1 }));
         }
         toast.success(form.transaction ? 'Transaction updated' : 'Transaction added');
@@ -201,11 +195,6 @@ export default function Transactions() {
                         <button type="button" onClick={() => setShowImport(true)} className={toolbarButton}>
                             <Upload aria-hidden="true" className="h-4 w-4" />
                             Import CSV
-                        </button>
-                        <button type="button" onClick={() => setShowReceipt(true)}
-                            disabled={loadingCategories || Boolean(categoryError)} className={toolbarButton}>
-                            <Receipt aria-hidden="true" className="h-4 w-4" />
-                            Upload receipt
                         </button>
                         <button type="button" onClick={() => setForm({ transaction: null })}
                             disabled={loadingCategories || Boolean(categoryError)}
@@ -340,14 +329,8 @@ export default function Transactions() {
                     }} />
             )}
             {form && (
-                <TransactionForm transaction={form.transaction} receipt={form.receipt} categories={categories}
+                <TransactionForm transaction={form.transaction} categories={categories}
                     onClose={() => setForm(null)} onSave={saveTransaction} />
-            )}
-            {showReceipt && (
-                <ReceiptUpload onClose={() => setShowReceipt(false)} onPreview={(receipt) => {
-                    setShowReceipt(false);
-                    setForm({ receipt });
-                }} />
             )}
             {showImport && (
                 <TransactionCsvImport onClose={() => setShowImport(false)} onImported={({ imported, skipped }) => {

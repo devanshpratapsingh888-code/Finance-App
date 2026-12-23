@@ -12,7 +12,6 @@ import goalRoutes from './routes/goalRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
-import receiptRoutes from './routes/receiptRoutes.js';
 
 const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -67,7 +66,6 @@ export function createApp(clientOrigin, { trustedProxies = [], production = proc
     app.use('/api/notifications', notificationRoutes);
     app.use('/api/users', userRoutes);
     app.use('/api/ai', aiRoutes);
-    app.use('/api/receipts', receiptRoutes);
 
     app.use((_req, res) => {
         res.status(404).json({ message: 'Not found' });
